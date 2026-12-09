@@ -43,7 +43,7 @@ PIP_CONSTRAINT=/tmp/constraints_lcg107_$USER.txt python3 -m pip install --no-cac
 # check: must print "variant<int", not "variant<long"
 nm -DC $VIRTUAL_ENV/lib/python3.11/site-packages/CMSJMECalculators/lib/libCMSJMECalculators.so | grep -o 'CompoundCorrection::evaluate(std::vector<std::variant<[a-z]*' | sort -u
 # tf-keras: NOT needed with LCG_107 (it already provides tensorflow 2.18 and tf_keras); pip would download a full tensorflow (~2 GB)
-python3 -m pip install "cmsstyle==0.4.3"    # [for plotting]
+python3 -m pip install "cmsstyle==0.5.0"    # [for plotting]
 
 
 # Clone the repository
