@@ -688,7 +688,7 @@ for d in datasets:
             df_hlt          = df_hlt
 
         if sampleflag:
-            if "TT" in s.label:                                                                                                                     # topPt reweighting for TT only, for the other samples w_topPt is defined as 1
+            if sample_process == "TT":                                                                                                              # topPt reweighting for TT only (not ttZ, ttW, ttH, tttt, ttDM...), for the other samples w_topPt is defined as 1
                 if "hadr" in s.label:
                     df_hlt = df_hlt.Define("w_topPt", "topPtReweighting(TopGenTopPart_pt[0], TopGenTopPart_pt[1])")
                 elif "semilep" in s.label:
