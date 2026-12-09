@@ -57,6 +57,11 @@ vars            = variables.vars          # ---> variables.py
 var2d           = variables.vars2D        # ---> variables.py
 plot_logy       = getattr(variables, "plot_logy", True)  # optional in variables.py, False for linear y-axis
 
+def is_blinded_region(r):
+    # All the signal regions (SR*) are always blinded, also the ones without top requirement (they contain the
+    # events of the SR with a top); the VR (top L) and the CRs are not
+    return r.startswith("SR")
+
 
 
 
@@ -81,7 +86,9 @@ colors_bkg                          = ["#e42536", "#ffcc00", "#bebdb8", "#86c8dd
 style_signals_dict                  = {
                                         "T (0.7TeV) #rightarrow tZ":  {"style": "hist",   "msize": 0,    "lcolor": ROOT.kGreen,      "lwidth": 2, "fstyle": 0, "lstyle": ROOT.kSolid},
                                         "T (1.0TeV) #rightarrow tZ":  {"style": "hist",   "msize": 0,    "lcolor": ROOT.kGreen+1,    "lwidth": 2, "fstyle": 0, "lstyle": ROOT.kDashed},
+                                        "T (1.5TeV) #rightarrow tZ":  {"style": "hist",   "msize": 0,    "lcolor": ROOT.kAzure+2,    "lwidth": 2, "fstyle": 0, "lstyle": ROOT.kSolid},
                                         "T (1.8TeV) #rightarrow tZ":  {"style": "hist",   "msize": 0,    "lcolor": ROOT.kGreen+2,    "lwidth": 2, "fstyle": 0, "lstyle": ROOT.kDotted},
+                                        "T (2.0TeV) #rightarrow tZ":  {"style": "hist",   "msize": 0,    "lcolor": ROOT.kViolet+1,   "lwidth": 2, "fstyle": 0, "lstyle": ROOT.kDotted},
                                         "tDM (m_{#phi}=50 GeV, m_{#chi}=1 GeV)":    {"style": "hist",   "msize": 0,    "lcolor": ROOT.kMagenta,    "lwidth": 2, "fstyle": 0, "lstyle": ROOT.kSolid},
                                         "tDM (m_{#phi}=200 GeV, m_{#chi}=1 GeV)":   {"style": "hist",   "msize": 0,    "lcolor": ROOT.kMagenta+1,  "lwidth": 2, "fstyle": 0, "lstyle": ROOT.kDashed},
                                         "tDM (m_{#phi}=500 GeV, m_{#chi}=1 GeV)":   {"style": "hist",   "msize": 0,    "lcolor": ROOT.kMagenta+2,  "lwidth": 2, "fstyle": 0, "lstyle": ROOT.kDotted},
@@ -95,7 +102,9 @@ labels_dict                         = {
                                         "WJets":            "W (#it{l}#nu) + Jets",
                                         "TprimeToTZ_700":   "T (0.7TeV) #rightarrow tZ",
                                         "TprimeToTZ_1000":  "T (1.0TeV) #rightarrow tZ",
+                                        "TprimeToTZ_1500":  "T (1.5TeV) #rightarrow tZ",
                                         "TprimeToTZ_1800":  "T (1.8TeV) #rightarrow tZ",
+                                        "TprimeToTZ_2000":  "T (2.0TeV) #rightarrow tZ",
                                         "tDM_mPhi50":       "tDM (m_{#phi}=50 GeV, m_{#chi}=1 GeV)",
                                         "tDM_mPhi200":      "tDM (m_{#phi}=200 GeV, m_{#chi}=1 GeV)",
                                         "tDM_mPhi500":      "tDM (m_{#phi}=500 GeV, m_{#chi}=1 GeV)",
@@ -223,7 +232,7 @@ for dat in datasets:
 
 
 ### rebinning for MT ###
-MT_T_xbins          = array.array('d', [500, 600, 700, 800, 1000, 1400, 2000])
+MT_T_xbins          = array.array('d', [500, 600, 700, 800, 1000, 1200, 1400, 1600, 1800, 2000])  # same binning as the statistical analysis
 PuppiMET_pt_xbins   = array.array('d', [200, 250, 300, 350, 400, 450, 500, 600, 850])
 
 def MET_xbins(histo):
@@ -239,11 +248,11 @@ for v in vars:
 # for v in [var for var in vars if var._name in ["LeadingFatJetPt_msoftdrop", "FatJet_msoftdrop_nominal"]]:
 # for v in [var for var in vars if var._name in ["MT_T", "PuppiMET_T1_pt_nominal"]]:
     for r in regions.keys():
-    # for r in ["SRTop"]:
-    # for r in ["AH"]:
-    # for r in ["SL"]:
-    # for r in ["SRTopLoose"]:
-    # for r in ["AH1lWR"]:
+    # for r in ["SR_BL_T"]:
+    # for r in ["CR_AH_BL"]:
+    # for r in ["CR_SL_BL"]:
+    # for r in ["VR_BL_L"]:
+    # for r in ["CR_WJ_BL"]:
         ###############################################
         ############ PreProcess Histograms ############
         ############ normalization to Lumi ############
@@ -390,7 +399,7 @@ for v in vars:
 
         ##### Data #####
         # print("Processing Data")
-        if (not blind) and ((not ("SR" in r) or ("Loose" in r)) or (("SR" in r) and not ("SRTop" in r))):
+        if (not blind) and (not is_blinded_region(r)):
             if not v._MConly:
                 histo_name                          = v._name+"_"+r
                 for f, s in zip(inFile["Data"], inSample["Data"]):
@@ -437,7 +446,7 @@ for v in vars:
         ##### Y-axis ######
         yTitle              = "Events"
         # if (not blind) and not ("SR" in r) and (not v._MConly):
-        if (not blind) and ((not ("SR" in r) or ("SRTopLoose" in r)) or (("SR" in r) and not ("SRTop" in r))) and (not v._MConly):
+        if (not blind) and (not is_blinded_region(r)) and (not v._MConly):
             if histo_data is not None:
                 yMax            = max(sum([histo_bkg_dict["nominal"][process].GetMaximum() for process in histo_bkg_dict["nominal"]]), histo_data.GetMaximum())
             else:
@@ -468,16 +477,16 @@ for v in vars:
             yMin            = yMin*0.5
         
         if v._name in ["LeadingFatJetPt_msoftdrop", "FatJet_msoftdrop_nominal"]:
-            if r=="AH":
+            if r=="CR_AH_BL":
                 yMax        = 1300
                 yMin        = 0
-            elif r=="AH1lWR":
+            elif r=="CR_WJ_BL":
                 yMax        = 4000
                 yMin        = 0
-            elif r=="SL":
+            elif r=="CR_SL_BL":
                 yMax        = 1e4
                 yMin        = 0
-            elif r in ["SR", "AH0lZR"]:
+            elif r in ["SR_BL", "CR_ZJ_BL"]:
                 yMax        = 200
                 yMin        = 0
 

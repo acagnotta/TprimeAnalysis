@@ -11,6 +11,10 @@ import shutil
 from datetime import datetime
 import importlib.util
 from PhysicsTools.NanoAODTools.postprocessing.samples.samples import *
+from PhysicsTools.NanoAODTools.postprocessing.postselection.utils.bookhisto import bookhisto           # same booking/saving functions as step 2 (postselection/utils/)
+from PhysicsTools.NanoAODTools.postprocessing.postselection.utils.bookhisto2D import bookhisto2D
+from PhysicsTools.NanoAODTools.postprocessing.postselection.utils.savehisto import savehisto
+from PhysicsTools.NanoAODTools.postprocessing.postselection.utils.savehisto2d import savehisto2d
 # from PhysicsTools.NanoAODTools.postprocessing.variables import *
 sys.path.append('../')
 
@@ -75,10 +79,7 @@ if hist_folder=="":
 folder                  = hist_folder
 repohisto               = folder+"plots/"
 
-if not os.path.exists(folder):
-    os.mkdir(folder)
-if not os.path.exists(repohisto):
-    os.mkdir(repohisto)
+os.makedirs(repohisto, exist_ok=True)      # exist_ok: many condor jobs start at the same time and create the same folder
 
 #This does occasionally create problems, removed it
 #try:
@@ -201,15 +202,19 @@ for d in datasets:
             # samples[d.label][s.label]['strings'][i] = string.replace("root://cms-xrd-global.cern.ch/", "davs://stwebdav.pi.infn.it:8443/cms/") # root://stormgf2.pi.infn.it/
             samples[d.label][s.label]['strings'][i] = string.replace("root://cms-xrd-global.cern.ch/", "root://xrootd-cms.infn.it/") # root://stormgf2.pi.infn.it/
         chain[d.label][s.label] = samples[d.label][s.label]['strings'][nstart:nend]
-        if not "Data" in s.label:            
-            ntot_events[d.label][s.label] = np.sum(samples[d.label][s.label]['ntot'][0:totfiles])#the total weight is the one of the sum of all
-            #weights, assuming all histograms will be summed together. A better solution would be to book histograms for the weights
-            #and fix it in post, when summing histos together
-            #ntot_events[d.label][s.label] = np.sum(samples[d.label][s.label]['ntot'][nstart:nend])
+        if not "Data" in s.label:
+            if (partsize>-1):
+                # part method: every part is normalized to the total weight of ALL the files of the sample,
+                # assuming all the parts will be summed together (-m h of postSelector_submitter_large.py)
+                ntot_events[d.label][s.label] = np.sum(samples[d.label][s.label]['ntot'][0:totfiles])
+            else:
+                # no parts: the output is used alone, so it is normalized to the total weight of the files actually processed
+                # (the first nfiles_max files; all of them when nfiles_max >= number of files, as in the submitters)
+                ntot_events[d.label][s.label] = np.sum(samples[d.label][s.label]['ntot'][nstart:nend])
         else:
             ntot_events[d.label][s.label] = None
         print("Dataset : "+s.label)
-        print("# of files to process : ", nstart-nend)
+        print("# of files to process : ", len(chain[d.label][s.label]))
         if len(chain[d.label][s.label])>1:
             print("files strings :\n  {}\n  {}\n  ... \n  {}\n  {}".format(chain[d.label][s.label][0], chain[d.label][s.label][1], chain[d.label][s.label][-2], chain[d.label][s.label][-1]))
         else:
@@ -223,7 +228,8 @@ for d in datasets:
                 TFile = ROOT.TFile.Open(f)
                 tchains[d.label][s.label].Add(f)
             except:
-                ntot_events[d.label][s.label] -= samples[d.label][s.label]['ntot'][i]
+                if ntot_events[d.label][s.label] is not None:       # None for Data
+                    ntot_events[d.label][s.label] -= samples[d.label][s.label]['ntot'][nstart+i]       # i counts from the first file of the part
                 print("Could not add file: ", f)
                 if (partsize>=-1):
                     print("Since using the part method we are interrupting the job with an ERROR")
@@ -258,12 +264,12 @@ def preselection(df, btagAlg, year, EE):
         df = df
    
     # leptons: ID, isolation, pt, eta only (no DeltaR from jets)
-    df = df.Define("nTightElectron",                    "nTightElectron(Electron_pt, Electron_eta, Electron_cutBased, Electron_mvaIso_WP80)")\
-           .Define("TightElectron_idx",                 "TightElectron_idx(Electron_pt, Electron_eta, Electron_cutBased, Electron_mvaIso_WP80)")\
-           .Define("nLooseElectron",                    "nLooseElectron(Electron_pt, Electron_eta, Electron_cutBased, Electron_mvaIso_WP80)")\
-           .Define("LooseElectron_idx",                 "LooseElectron_idx(Electron_pt, Electron_eta, Electron_cutBased, Electron_mvaIso_WP80)")\
-           .Define("nVetoElectron",                     "nVetoElectron(Electron_pt, Electron_cutBased, Electron_eta, Electron_mvaIso_WP80)")\
-           .Define("VetoElectron_idx",                  "VetoElectron_idx(Electron_pt, Electron_cutBased, Electron_eta, Electron_mvaIso_WP80)")
+    df = df.Define("nTightElectron",                    "nTightElectron(Electron_pt, Electron_eta, Electron_cutBased)")\
+           .Define("TightElectron_idx",                 "TightElectron_idx(Electron_pt, Electron_eta, Electron_cutBased)")\
+           .Define("nLooseElectron",                    "nLooseElectron(Electron_pt, Electron_eta, Electron_cutBased)")\
+           .Define("LooseElectron_idx",                 "LooseElectron_idx(Electron_pt, Electron_eta, Electron_cutBased)")\
+           .Define("nVetoElectron",                     "nVetoElectron(Electron_pt, Electron_cutBased, Electron_eta)")\
+           .Define("VetoElectron_idx",                  "VetoElectron_idx(Electron_pt, Electron_cutBased, Electron_eta)")
     df = df.Define("nTightMuon",                        "nTightMuon(Muon_pt, Muon_eta, Muon_tightId, Muon_pfIsoId)")\
            .Define("TightMuon_idx",                     "TightMuon_idx(Muon_pt, Muon_eta, Muon_tightId, Muon_pfIsoId)")\
            .Define("nLooseMuon",                        "nLooseMuon(Muon_pt, Muon_eta, Muon_looseId, Muon_pfIsoId)")\
@@ -367,21 +373,31 @@ def select_top(df, isMC, year):
     df_goodtopRes = df_goodtopMix.Define("LooseTopRes_idx", f"select_TopRes(TopResolved_TopScore_nominal, TopResolved_idxJet0, TopResolved_idxJet1, TopResolved_idxJet2, GoodJet_idx, {Top_Resolved_wp['10%']})")\
                             .Define("TightTopRes_idx", f"select_TopRes(TopResolved_TopScore_nominal, TopResolved_idxJet0, TopResolved_idxJet1, TopResolved_idxJet2, GoodJet_idx, {Top_Resolved_wp['5%']})")\
                             .Define("LooseNOTTightTopRes_idx", f"SubtractIntVectors(LooseTopRes_idx, TightTopRes_idx)")
-    
-    df_nTops = df_goodtopRes.Define("nLooseTopResolved", "nTop(LooseTopRes_idx)")\
+
+    # extra-tight (XT, 1% mistag) tops, "1%" WP of TopTagging_WorkingPoints.json
+    df_goodtopXT = df_goodtopRes.Define("XTightTopMer_idx",     f"select_TopMer(TopMerged_TopScore_nominal, GoodFatJet_idx, {Top_Merged_wp['1%']})")\
+                                .Define("XTightTopMix_idx",     f"select_TopMix(TopMixed_TopScore_nominal, TopMixed_idxFatJet, TopMixed_idxJet0, TopMixed_idxJet1, TopMixed_idxJet2, GoodJet_idx, GoodFatJet_idx, {Top_Mixed_wp['1%']})")\
+                                .Define("XTightTopRes_idx",     f"select_TopRes(TopResolved_TopScore_nominal, TopResolved_idxJet0, TopResolved_idxJet1, TopResolved_idxJet2, GoodJet_idx, {Top_Resolved_wp['1%']})")
+    df_goodtopXT = df_goodtopXT.Define("TightNOTXTightTopMer_idx",  "SubtractIntVectors(TightTopMer_idx, XTightTopMer_idx)")\
+                               .Define("TightNOTXTightTopMix_idx",  "SubtractIntVectors(TightTopMix_idx, XTightTopMix_idx)")\
+                               .Define("TightNOTXTightTopRes_idx",  "SubtractIntVectors(TightTopRes_idx, XTightTopRes_idx)")
+
+    df_nTops = df_goodtopXT.Define("nLooseTopResolved", "nTop(LooseTopRes_idx)")\
                             .Define("nLooseTopMixed", "nTop(LooseTopMix_idx)")\
                             .Define("nLooseTopMerged", "nTop(LooseTopMer_idx)")\
                             .Define("nTightTopResolved", "nTop(TightTopRes_idx)")\
                             .Define("nTightTopMixed", "nTop(TightTopMix_idx)")\
-                            .Define("nTightTopMerged", "nTop(TightTopMer_idx)")
-    
-    # return:  1- Event Resolved, 2- Event Mixed, 3- Event Merged, 4- Event Nothing, ...
-    df_topcategory = df_nTops.Define("EventTopCategory", "select_TopCategory(TightTopMer_idx, TightTopMix_idx, TightTopRes_idx, LooseNOTTightTopMer_idx, LooseNOTTightTopMix_idx, LooseNOTTightTopRes_idx)")
-    if isMC:
-        df_topcategory = df_topcategory.Define("EventTopCategoryWithTruth", "select_TopCategoryWithTruth(EventTopCategory, FatJet_matched, LooseTopMer_idx, TopMixed_truth, LooseTopMix_idx, TopResolved_truth, LooseTopRes_idx)")
-    
+                            .Define("nTightTopMerged", "nTop(TightTopMer_idx)")\
+                            .Define("nXTightTopResolved", "nTop(XTightTopRes_idx)")\
+                            .Define("nXTightTopMixed", "nTop(XTightTopMix_idx)")\
+                            .Define("nXTightTopMerged", "nTop(XTightTopMer_idx)")
+
+    # EventTopCategory (see select_TopCategory in postselection.h), same as the step 2:
+    #   1-3 XT, 4-6 Tight-not-XT, 7-9 Loose-not-Tight (Resolved, Mixed, Merged), 10 else
+    df_topcategory = df_nTops.Define("EventTopCategory", "select_TopCategory(XTightTopMer_idx, XTightTopMix_idx, XTightTopRes_idx, TightNOTXTightTopMer_idx, TightNOTXTightTopMix_idx, TightNOTXTightTopRes_idx, LooseNOTTightTopMer_idx, LooseNOTTightTopMix_idx, LooseNOTTightTopRes_idx)")
+
     df_topselected = df_topcategory.Define("Top_idx",
-                                           "select_bestTop(EventTopCategory, TopMerged_TopScore_nominal, TopMixed_TopScore_nominal, TopResolved_TopScore_nominal)")
+                                           "select_bestTopInCategory(EventTopCategory, XTightTopMer_idx, XTightTopMix_idx, XTightTopRes_idx, TightNOTXTightTopMer_idx, TightNOTXTightTopMix_idx, TightNOTXTightTopRes_idx, LooseNOTTightTopMer_idx, LooseNOTTightTopMix_idx, LooseNOTTightTopRes_idx, TopMerged_TopScore_nominal, TopMixed_TopScore_nominal, TopResolved_TopScore_nominal)")
     # return best top idx wrt category --> the idx is referred to the list of candidates fixed by the EventTopCategory
     df_topvariables = df_topselected.Define("Top_pt", "select_TopVar(EventTopCategory, Top_idx, FatJet_pt_nominal, TopMixed_pt_nominal, TopResolved_pt_nominal)")\
                         .Define("Top_eta", "select_TopVar(EventTopCategory, Top_idx, FatJet_eta, TopMixed_eta, TopResolved_eta)")\
@@ -394,35 +410,47 @@ def select_top(df, isMC, year):
     # NB: TopTruth for Merged is replaced with FatJet_matched, the variable is between 0 and 3 
     # where 3 means true end less than 3 means false 
 
-    df_topselected = df_topvariables.Define("BestTopResolved_idx",                                                          "(int)ArgMax(TopResolved_TopScore_nominal)")\
-                                    .Define("BestTopMixed_idx",                                                             "(int)ArgMax(TopMixed_TopScore_nominal)")\
-                                    .Define("BestTopMerged_idx",                                                            "(int)ArgMax(TopMerged_TopScore_nominal)")\
+    # Mixed/Resolved probes: candidate with the highest score among the candidates made of GoodJet (and GoodFatJet), the same check as
+    # the Mixed/Resolved tops of step 2 (select_TopMix/select_TopRes with wp=-1: no score cut, candidates sorted by decreasing score);
+    # -1 if the event has no such candidate (the BestTop*_ variables are then -1, and semilepPreselMixed/Resolved require BestTop*_idx>=0).
+    # Merged probe: FatJet with the highest score among the GoodFatJet (pt_nominal>200, |eta|<2.4, jetId==6), the same objects as the Merged tops of step 2;
+    # -1 if the event has no GoodFatJet (the BestTopMerged_* variables are then -1, and semilepPreselMerged requires BestTopMerged_idx>=0).
+    # Before, ArgMax over all the FatJet returned 0 also for events without FatJet, and FatJet_*[0] was read out of range.
+    df_topselected = df_topvariables.Define("GoodTopRes_idx",                                                               "select_TopRes(TopResolved_TopScore_nominal, TopResolved_idxJet0, TopResolved_idxJet1, TopResolved_idxJet2, GoodJet_idx, -1.0)")\
+                                    .Define("GoodTopMix_idx",                                                               "select_TopMix(TopMixed_TopScore_nominal, TopMixed_idxFatJet, TopMixed_idxJet0, TopMixed_idxJet1, TopMixed_idxJet2, GoodJet_idx, GoodFatJet_idx, -1.0)")\
+                                    .Define("BestTopResolved_idx",                                                          "GoodTopRes_idx.size() > 0 ? GoodTopRes_idx[0] : -1")\
+                                    .Define("BestTopMixed_idx",                                                             "GoodTopMix_idx.size() > 0 ? GoodTopMix_idx[0] : -1")\
+                                    .Define("BestTopMerged_idx",                                                            "GoodFatJet_idx.size() > 0 ? (int)GoodFatJet_idx[ArgMax(Take(TopMerged_TopScore_nominal, GoodFatJet_idx))] : -1")\
                                     .Define("JetBTagMedium_NotInsideBestTopMixed_idx",                                      "JetBTag_NotInsideBestTopCand_idx(JetBTagMedium_idx, TopMixed_idxJet0, TopMixed_idxJet1, TopMixed_idxJet2, BestTopMixed_idx)")\
                                     .Define("JetBTagMedium_NotInsideBestTopMixed_NotInsideBestTopResolved_idx",             "JetBTag_NotInsideBestTopCand_idx(JetBTagMedium_NotInsideBestTopMixed_idx, TopResolved_idxJet0, TopResolved_idxJet1, TopResolved_idxJet2, BestTopResolved_idx)")\
                                     .Define("JetBTagTight_NotInsideBestTopMixed_idx",                                       "JetBTag_NotInsideBestTopCand_idx(JetBTagTight_idx, TopMixed_idxJet0, TopMixed_idxJet1, TopMixed_idxJet2, BestTopMixed_idx)")\
                                     .Define("JetBTagTight_NotInsideBestTopMixed_NotInsideBestTopResolved_idx",              "JetBTag_NotInsideBestTopCand_idx(JetBTagTight_NotInsideBestTopMixed_idx, TopResolved_idxJet0, TopResolved_idxJet1, TopResolved_idxJet2, BestTopResolved_idx)")\
 
-    df_topvariables = df_topselected.Define("BestTopResolved_pt",       "TopResolved_pt_nominal[BestTopResolved_idx]")\
-                                    .Define("BestTopResolved_eta",      "TopResolved_eta[BestTopResolved_idx]")\
-                                    .Define("BestTopResolved_phi",      "TopResolved_phi[BestTopResolved_idx]")\
-                                    .Define("BestTopResolved_mass",     "TopResolved_mass_nominal[BestTopResolved_idx]")\
-                                    .Define("BestTopResolved_score",    "TopResolved_TopScore_nominal[BestTopResolved_idx]")\
-                                    .Define("BestTopMixed_pt",          "TopMixed_pt_nominal[BestTopMixed_idx]")\
-                                    .Define("BestTopMixed_eta",         "TopMixed_eta[BestTopMixed_idx]")\
-                                    .Define("BestTopMixed_phi",         "TopMixed_phi[BestTopMixed_idx]")\
-                                    .Define("BestTopMixed_mass",        "TopMixed_mass_nominal[BestTopMixed_idx]")\
-                                    .Define("BestTopMixed_score",       "TopMixed_TopScore_nominal[BestTopMixed_idx]")\
-                                    .Define("BestTopMerged_pt",         "FatJet_pt_nominal[BestTopMerged_idx]")\
-                                    .Define("BestTopMerged_eta",        "FatJet_eta[BestTopMerged_idx]")\
-                                    .Define("BestTopMerged_phi",        "FatJet_phi[BestTopMerged_idx]")\
-                                    .Define("BestTopMerged_mass",       "FatJet_mass_nominal[BestTopMerged_idx]")\
-                                    .Define("BestTopMerged_score",      "TopMerged_TopScore_nominal[BestTopMerged_idx]")\
+    df_topvariables = df_topselected.Define("BestTopResolved_pt",       "BestTopResolved_idx >= 0 ? TopResolved_pt_nominal[BestTopResolved_idx]       : -1.f")\
+                                    .Define("BestTopResolved_eta",      "BestTopResolved_idx >= 0 ? TopResolved_eta[BestTopResolved_idx]              : -1.f")\
+                                    .Define("BestTopResolved_phi",      "BestTopResolved_idx >= 0 ? TopResolved_phi[BestTopResolved_idx]              : -1.f")\
+                                    .Define("BestTopResolved_mass",     "BestTopResolved_idx >= 0 ? TopResolved_mass_nominal[BestTopResolved_idx]     : -1.f")\
+                                    .Define("BestTopResolved_score",    "BestTopResolved_idx >= 0 ? TopResolved_TopScore_nominal[BestTopResolved_idx] : -1.f")\
+                                    .Define("BestTopMixed_pt",          "BestTopMixed_idx >= 0 ? TopMixed_pt_nominal[BestTopMixed_idx]                : -1.f")\
+                                    .Define("BestTopMixed_eta",         "BestTopMixed_idx >= 0 ? TopMixed_eta[BestTopMixed_idx]                       : -1.f")\
+                                    .Define("BestTopMixed_phi",         "BestTopMixed_idx >= 0 ? TopMixed_phi[BestTopMixed_idx]                       : -1.f")\
+                                    .Define("BestTopMixed_mass",        "BestTopMixed_idx >= 0 ? TopMixed_mass_nominal[BestTopMixed_idx]              : -1.f")\
+                                    .Define("BestTopMixed_score",       "BestTopMixed_idx >= 0 ? TopMixed_TopScore_nominal[BestTopMixed_idx]          : -1.f")\
+                                    .Define("BestTopMerged_pt",         "BestTopMerged_idx >= 0 ? FatJet_pt_nominal[BestTopMerged_idx]          : -1.f")\
+                                    .Define("BestTopMerged_eta",        "BestTopMerged_idx >= 0 ? FatJet_eta[BestTopMerged_idx]                 : -1.f")\
+                                    .Define("BestTopMerged_phi",        "BestTopMerged_idx >= 0 ? FatJet_phi[BestTopMerged_idx]                 : -1.f")\
+                                    .Define("BestTopMerged_mass",       "BestTopMerged_idx >= 0 ? FatJet_mass_nominal[BestTopMerged_idx]        : -1.f")\
+                                    .Define("BestTopMerged_score",      "BestTopMerged_idx >= 0 ? TopMerged_TopScore_nominal[BestTopMerged_idx] : -1.f")\
                                     .Define("BestTopResolved_passLoose",    f"BestTopResolved_score>={Top_Resolved_wp['10%']}")\
                                     .Define("BestTopResolved_passTight",    f"BestTopResolved_score>={Top_Resolved_wp['5%']}")\
                                     .Define("BestTopMixed_passLoose",       f"BestTopMixed_score>={Top_Mixed_wp['10%']}")\
                                     .Define("BestTopMixed_passTight",       f"BestTopMixed_score>={Top_Mixed_wp['5%']}")\
                                     .Define("BestTopMerged_passLoose",      f"BestTopMerged_score>={Top_Merged_wp['10%']}")\
                                     .Define("BestTopMerged_passTight",      f"BestTopMerged_score>={Top_Merged_wp['5%']}")
+    # extra-tight (XT, 1%) probes
+    df_topvariables = df_topvariables.Define("BestTopResolved_passXTight",   f"BestTopResolved_score>={Top_Resolved_wp['1%']}")\
+                                     .Define("BestTopMixed_passXTight",      f"BestTopMixed_score>={Top_Mixed_wp['1%']}")\
+                                     .Define("BestTopMerged_passXTight",     f"BestTopMerged_score>={Top_Merged_wp['1%']}")
 
     if isMC:
         df_topvariables = df_topvariables.Define("TopResolvedMatched_to_GenTop_dR0p2",  "TopMatched_to_GenTop_with_dR(TopGenTopPart_eta, TopGenTopPart_phi, BestTopResolved_eta, BestTopResolved_phi, 0.2)")\
@@ -458,27 +486,27 @@ def tag_toplep(df):
                            .Define("W_pt",                                     "dR_bJet_GoodMuon.size() > 0 ? WtoLNu_pt(Muon_pt[mu_TopLep_idx], Muon_eta[mu_TopLep_idx], Muon_phi[mu_TopLep_idx], Muon_mass[mu_TopLep_idx], PuppiMET_T1_pt_nominal, 0, PuppiMET_T1_phi_nominal, 0) : -1000")\
                            .Define("W_phi",                                    "dR_bJet_GoodMuon.size() > 0 ? WtoLNu_phi(Muon_pt[mu_TopLep_idx], Muon_eta[mu_TopLep_idx], Muon_phi[mu_TopLep_idx], Muon_mass[mu_TopLep_idx], PuppiMET_T1_pt_nominal, 0, PuppiMET_T1_phi_nominal, 0) : -1000")\
                            .Define("MT_W",                                     "dR_bJet_GoodMuon.size() > 0 ? TransverseMass_part1part2(Muon_pt[mu_TopLep_idx], Muon_phi[mu_TopLep_idx], PuppiMET_T1_pt_nominal, PuppiMET_T1_phi_nominal) : -1000")\
-                           .Define("MT_lb",                                    "dR_bJet_GoodMuon.size() > 0 ? TransverseMass_part1part2(Muon_pt[mu_TopLep_idx], Muon_phi[mu_TopLep_idx], Jet_pt[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx]) : -1000")\
-                           .Define("MT_toplep",                                "dR_bJet_GoodMuon.size() > 0 ? TransverseMass_part1part2(W_pt, W_phi, Jet_pt[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx]) : -1000")\
+                           .Define("MT_lb",                                    "dR_bJet_GoodMuon.size() > 0 ? TransverseMass_part1part2(Muon_pt[mu_TopLep_idx], Muon_phi[mu_TopLep_idx], Jet_pt_nominal[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx]) : -1000")\
+                           .Define("MT_toplep",                                "dR_bJet_GoodMuon.size() > 0 ? TransverseMass_part1part2(W_pt, W_phi, Jet_pt_nominal[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx]) : -1000")\
                            .Define("TopLep_mass",                              "dR_bJet_GoodMuon.size() > 0 ? TopReco::TopMassFromPtEtaPhiM("
                                                                                                               "Muon_pt[mu_TopLep_idx], Muon_eta[mu_TopLep_idx], Muon_phi[mu_TopLep_idx], Muon_mass[mu_TopLep_idx], "
-                                                                                                              "Jet_pt[bJet_TopLep_idx], Jet_eta[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx], Jet_mass[bJet_TopLep_idx], "
+                                                                                                              "Jet_pt_nominal[bJet_TopLep_idx], Jet_eta[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx], Jet_mass_nominal[bJet_TopLep_idx], "
                                                                                                               "PuppiMET_T1_pt_nominal, PuppiMET_T1_phi_nominal) : -1000")\
                            .Define("TopLep_pt",                                "dR_bJet_GoodMuon.size() > 0 ? TopReco::TopPtFromPtEtaPhiM("                                                                                   
                                                                                                               "Muon_pt[mu_TopLep_idx], Muon_eta[mu_TopLep_idx], Muon_phi[mu_TopLep_idx], Muon_mass[mu_TopLep_idx], "
-                                                                                                              "Jet_pt[bJet_TopLep_idx], Jet_eta[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx], Jet_mass[bJet_TopLep_idx], "
+                                                                                                              "Jet_pt_nominal[bJet_TopLep_idx], Jet_eta[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx], Jet_mass_nominal[bJet_TopLep_idx], "
                                                                                                               "PuppiMET_T1_pt_nominal, PuppiMET_T1_phi_nominal) : -1000")\
                            .Define("TopLep_mtw",                               "dR_bJet_GoodMuon.size() > 0 ? TopReco::TopMtwFromPtEtaPhiM("                                                                                   
                                                                                                               "Muon_pt[mu_TopLep_idx], Muon_eta[mu_TopLep_idx], Muon_phi[mu_TopLep_idx], Muon_mass[mu_TopLep_idx], "
-                                                                                                              "Jet_pt[bJet_TopLep_idx], Jet_eta[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx], Jet_mass[bJet_TopLep_idx], "
+                                                                                                              "Jet_pt_nominal[bJet_TopLep_idx], Jet_eta[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx], Jet_mass_nominal[bJet_TopLep_idx], "
                                                                                                               "PuppiMET_T1_pt_nominal, PuppiMET_T1_phi_nominal) : -1000")\
                            .Define("TopLep_eta",                               "dR_bJet_GoodMuon.size() > 0 ? TopReco::TopEtaFromPtEtaPhiM("                                                                                   
                                                                                                               "Muon_pt[mu_TopLep_idx], Muon_eta[mu_TopLep_idx], Muon_phi[mu_TopLep_idx], Muon_mass[mu_TopLep_idx], "
-                                                                                                              "Jet_pt[bJet_TopLep_idx], Jet_eta[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx], Jet_mass[bJet_TopLep_idx], "
+                                                                                                              "Jet_pt_nominal[bJet_TopLep_idx], Jet_eta[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx], Jet_mass_nominal[bJet_TopLep_idx], "
                                                                                                               "PuppiMET_T1_pt_nominal, PuppiMET_T1_phi_nominal) : -1000")\
                            .Define("TopLep_phi",                               "dR_bJet_GoodMuon.size() > 0 ? TopReco::TopPhiFromPtEtaPhiM("                                                                                   
                                                                                                               "Muon_pt[mu_TopLep_idx], Muon_eta[mu_TopLep_idx], Muon_phi[mu_TopLep_idx], Muon_mass[mu_TopLep_idx], "
-                                                                                                              "Jet_pt[bJet_TopLep_idx], Jet_eta[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx], Jet_mass[bJet_TopLep_idx], "
+                                                                                                              "Jet_pt_nominal[bJet_TopLep_idx], Jet_eta[bJet_TopLep_idx], Jet_phi[bJet_TopLep_idx], Jet_mass_nominal[bJet_TopLep_idx], "
                                                                                                               "PuppiMET_T1_pt_nominal, PuppiMET_T1_phi_nominal) : -1000")
     return df_toplep
 
@@ -526,200 +554,6 @@ def SF_variations(df):
     return df_sys
 
 
-
-
-def bookhisto(df, regions_def, var, s_cut):
-    h_ = {}
-    for reg in regions_def.keys():
-        h_[reg] = {}
-        for v in var:
-            if v._MConly and not sampleflag: 
-                continue
-            else:
-                # print(v._name+"_"+reg+"_"+s_cut)
-                if regions_def[reg] == "":
-                    if "NoPu" in reg: 
-                        h_[reg][v._name]= df.Histo1D((v._name+"_"+reg," ;"+v._title+"", v._nbins, v._xmin, v._xmax), v._name)
-                    else: 
-                        h_[reg][v._name]= df.Histo1D((v._name+"_"+reg," ;"+v._title+"", v._nbins, v._xmin, v._xmax), v._name, "w_nominal")
-                else:
-                    if "NoPu" in reg: 
-                        h_[reg][v._name]= df.Filter(regions_def[reg]).Histo1D((v._name+"_"+reg," ;"+v._title+"", v._nbins, v._xmin, v._xmax), v._name)
-                    else: h_[reg][v._name]= df.Filter(regions_def[reg]).Histo1D((v._name+"_"+reg," ;"+v._title, v._nbins, v._xmin, v._xmax), v._name, "w_nominal")
-    return h_
-
-def bookhisto2D(df, regions_def, var2d, s_cut):
-    h_ = {}
-    # for reg in ["SR"]:
-    #     h_[reg] = {}
-    #     for v in var2d:
-    v = var2d[0]
-    h_["incl"] = {}
-            # if regions_def[reg]=="":
-            #     h_[reg][v._name] = df.Redefine(v._xname, "UnOvBin("+v._xname+","+str(v._nxbins)+","+str(v._xmin)+","+str(v._xmax)+")")\
-            #                          .Redefine(v._yname, "UnOvBin("+v._yname+","+str(v._nybins)+","+str(v._ymin)+","+str(v._ymax)+")")\
-            #                          .Histo2D((v._xname+"Vs"+v._yname+"_"+reg+"_"+s_cut," ;"+v._xtitle+";"+v._ytitle, v._nxbins, v._xmin, v._xmax, v._nybins, v._ymin, v._ymax), v._xname, v._yname)
-            # else:
-            #     h_[reg][v._name] = df.Filter(regions_def[reg])\
-            #                          .Redefine(v._xname, "UnOvBin("+v._xname+","+str(v._nxbins)+","+str(v._xmin)+","+str(v._xmax)+")")\
-            #                          .Redefine(v._yname, "UnOvBin("+v._yname+","+str(v._nybins)+","+str(v._ymin)+","+str(v._ymax)+")")\
-            #                          .Histo2D((v._xname+"Vs"+v._yname+"_"+reg+"_"+s_cut," ;"+v._xtitle+";"+v._ytitle, v._nxbins, v._xmin, v._xmax, v._nybins, v._ymin, v._ymax), v._xname, v._yname)
-    h_["incl"][v._name+"_0TopMer"] = df.Filter("nTightTopMerged==0")\
-                                    .Histo2D((v._xname+"Vs"+v._yname+"_"+"incl_0TopMer"," ;"+v._xtitle+";"+v._ytitle, v._nxbins, v._xmin, v._xmax, v._nybins, v._ymin, v._ymax), v._xname, v._yname, "w_nominal")
-    h_["incl"][v._name+"_1TopMer"] = df.Filter("nTightTopMerged>0")\
-                                    .Histo2D((v._xname+"Vs"+v._yname+"_"+"incl_1TopMer"," ;"+v._xtitle+";"+v._ytitle, v._nxbins, v._xmin, v._xmax, v._nybins, v._ymin, v._ymax), v._xname, v._yname, "w_nominal")
-    return h_
-
-def savehisto(d, dict_h, regions_def, var, s_cut, outfile_dict):
-    histo = {reg: {v._name: ROOT.TH1D(v._name+"_"+reg+"_"+s_cut," ;"+v._title+"", v._nbins, v._xmin, v._xmax) for v in var} for reg in regions_def.keys()}
-    isMC=True
-    if "Data" in d.label: isMC = False
-    if hasattr(d, "components"):
-        s_list = d.components
-    else:
-        s_list = [d]
-    
-    for s in s_list:
-        outfile_path = outfile_dict[s.label]
-        if os.path.exists(outfile_path):
-            os.remove(outfile_path)
-        outfile     = ROOT.TFile.Open(outfile_path, "RECREATE")
-        for n, vari in enumerate(variations):
-            for reg in regions_def.keys():
-                for v in var:
-                    if "SFbtag" in v._name: continue
-                    if v._MConly and not isMC:
-                        continue
-                    else:
-                        # da capire come fare il getvalue e dividere le variazioni
-                        if isMC:
-                            if do_variations:
-                                if vari=='nominal':
-                                    h1 = dict_h[d.label][s.label][reg][v._name]["nominal"]
-                                    h1.SetName(h1.GetName()+"_nominal")
-                                    nbins = h1.GetNbinsX()
-                                    if not v._noUnOvFlowbin:
-                                        h1.SetBinContent(1, h1.GetBinContent(0) + h1.GetBinContent(1))
-                                        h1.SetBinError(1, math.sqrt(pow(h1.GetBinError(0),2) + pow(h1.GetBinError(1),2)))
-                                        h1.SetBinContent(nbins, h1.GetBinContent(nbins) + h1.GetBinContent(nbins+1))
-                                        h1.SetBinError(nbins, math.sqrt(pow(h1.GetBinError(nbins),2) + pow(h1.GetBinError(nbins+1),2)))
-                                    if isMC:
-                                        h1.Scale(s.sigma*10**3/ntot_events[d.label][s.label])
-                                    histo_name = h1.GetName()
-                                    if "nominal" not in histo_name : h1.SetName(histo_name+"_nominal")
-                                    outfile.cd()
-                                    h1.Write()
-                                elif vari=="pdf_total":
-                                    hnom = dict_h[d.label][s.label][reg][v._name]["nominal"]
-                                    hup = dict_h[d.label][s.label][reg][v._name][vari+":up"]
-                                    hdown = dict_h[d.label][s.label][reg][v._name][vari+":down"]
-                                    hup.SetName(hup.GetName())
-                                    hdown.SetName(hdown.GetName())
-                                    nbins = hup.GetNbinsX()
-                                    nbins = hdown.GetNbinsX()
-                                    if not v._noUnOvFlowbin:
-                                        hup.SetBinContent(1, hup.GetBinContent(0) + hup.GetBinContent(1))
-                                        hup.SetBinError(1, math.sqrt(pow(hup.GetBinError(0),2) + pow(hup.GetBinError(1),2)))
-                                        hup.SetBinContent(nbins, hup.GetBinContent(nbins) + hup.GetBinContent(nbins+1))
-                                        hup.SetBinError(nbins, math.sqrt(pow(hup.GetBinError(nbins),2) + pow(hup.GetBinError(nbins+1),2)))
-                                        hdown.SetBinContent(1, hdown.GetBinContent(0) + hdown.GetBinContent(1))
-                                        hdown.SetBinError(1, math.sqrt(pow(hdown.GetBinError(0),2) + pow(hdown.GetBinError(1),2)))
-                                        hdown.SetBinContent(nbins, hdown.GetBinContent(nbins) + hdown.GetBinContent(nbins+1))
-                                        hdown.SetBinError(nbins, math.sqrt(pow(hdown.GetBinError(nbins),2) + pow(hdown.GetBinError(nbins+1),2)))
-                                    if isMC:
-                                        hup.Scale(s.sigma*10**3/ntot_events[d.label][s.label])
-                                        hdown.Scale(s.sigma*10**3/ntot_events[d.label][s.label])
-                                        if hup.Integral()>0 and hdown.Integral()>0:
-                                            hup.Scale((hnom.Integral()+(hup.Integral()-hdown.Integral()))/hup.Integral())
-                                            hdown.Scale((hnom.Integral()-(hup.Integral()-hdown.Integral()))/hdown.Integral())
-                                    outfile.cd()
-                                    hup.Write()
-                                    hdown.Write()
-                                else:
-                                    for var_type in ['up', 'down']:
-                                        if f"{vari}:{var_type}" not in dict_h[d.label][s.label][reg][v._name].GetKeys():
-                                            continue
-                                        h1 = dict_h[d.label][s.label][reg][v._name][vari+":"+var_type]
-                                        # h1.SetName(h1.GetName()+"_"+vari+var_type.capitalize())
-                                        histo_name = h1.GetName()
-                                        if vari+"_"+var_type not in histo_name:
-                                            h1.SetName(h1.GetName()+"_"+vari+"_"+var_type)
-                                        if not v._noUnOvFlowbin:
-                                            nbins = h1.GetNbinsX()
-                                            h1.SetBinContent(1, h1.GetBinContent(0) + h1.GetBinContent(1))
-                                            h1.SetBinError(1, math.sqrt(pow(h1.GetBinError(0),2) + pow(h1.GetBinError(1),2)))
-                                            h1.SetBinContent(nbins, h1.GetBinContent(nbins) + h1.GetBinContent(nbins+1))
-                                            h1.SetBinError(nbins, math.sqrt(pow(h1.GetBinError(nbins),2) + pow(h1.GetBinError(nbins+1),2)))
-
-                                        if isMC:
-                                            h1.Scale(s.sigma*10**3/ntot_events[d.label][s.label])
-                                        outfile.cd()
-                                        h1.Write()
-                            else:
-                                histo[reg][v._name] = dict_h[d.label][s.label][reg][v._name].GetValue()      
-                                if not v._noUnOvFlowbin:
-                                    nbins = histo[reg][v._name].GetNbinsX()
-                                    histo[reg][v._name].SetBinContent(1, histo[reg][v._name].GetBinContent(0) + histo[reg][v._name].GetBinContent(1))
-                                    histo[reg][v._name].SetBinError(1, math.sqrt(pow(histo[reg][v._name].GetBinError(0),2) + pow(histo[reg][v._name].GetBinError(1),2)))
-                                    histo[reg][v._name].SetBinContent(nbins, histo[reg][v._name].GetBinContent(nbins) + histo[reg][v._name].GetBinContent(nbins+1))
-                                    histo[reg][v._name].SetBinError(nbins, math.sqrt(pow(histo[reg][v._name].GetBinError(nbins),2) + pow(histo[reg][v._name].GetBinError(nbins+1),2)))
-                                if isMC:
-                                    histo[reg][v._name].Scale(s.sigma*10**3/ntot_events[d.label][s.label])
-                                outfile.cd()
-                                histo[reg][v._name].Write()
-                        else:
-                            histo[reg][v._name] = dict_h[d.label][s.label][reg][v._name].GetValue()
-                            if not v._noUnOvFlowbin:
-                                nbins = histo[reg][v._name].GetNbinsX()
-                                histo[reg][v._name].SetBinContent(1, histo[reg][v._name].GetBinContent(0) + histo[reg][v._name].GetBinContent(1))
-                                histo[reg][v._name].SetBinError(1, math.sqrt(pow(histo[reg][v._name].GetBinError(0),2) + pow(histo[reg][v._name].GetBinError(1),2)))
-                                histo[reg][v._name].SetBinContent(nbins, histo[reg][v._name].GetBinContent(nbins) + histo[reg][v._name].GetBinContent(nbins+1))
-                                histo[reg][v._name].SetBinError(nbins, math.sqrt(pow(histo[reg][v._name].GetBinError(nbins),2) + pow(histo[reg][v._name].GetBinError(nbins+1),2)))
-                            if isMC:
-                                histo[reg][v._name].Scale(s.sigma*10**3/ntot_events[d.label][s.label])
-                            outfile.cd()
-                            histo[reg][v._name].Write()
-        outfile.Close()
-
-# i plot2d per il momento non ci servono, si deve trovare un modo più intelligente di farli
-def savehisto2d(d, h, regions_def, var2d, s_cut):
-    # histo = {reg: {v._name: ROOT.TH2D(v._name+"_"+reg+"_"+s_cut," ;"+v._xtitle+";"+v._ytitle, v._nxbins, v._xmin, v._xmax, v._nybins, v._ymin, v._ymax,) for v in var2d} for reg in regions_def.keys()}
-    histo = {'incl': {
-        'nTopMixedVsnTopResolved_0TopMer': ROOT.TH2D('nTopMixedVsnTopResolved_0TopMer_SR', ' ;Number of TopResolved;Number of TopMixed', 6, -0.5, 5.5, 6, -0.5, 5.5),
-        'nTopMixedVsnTopResolved_1TopMer': ROOT.TH2D('nTopMixedVsnTopResolved_1TopMer_SR', ' ;Number of TopResolved;Number of TopMixed', 6, -0.5, 5.5, 6, -0.5, 5.5)
-    }}
-        
-    if hasattr(d, "components"):
-        s_list = d.components
-    else:
-        s_list = [d]
-    
-    for s in s_list:
-        outfile = ROOT.TFile.Open(repohisto+s.label+'_2D.root', "RECREATE")
-        # for reg in regions_def.keys():
-        #     for v in histo[reg].keys():
-        #         histo[reg][v] = h[d.label][s.label][reg][v].GetValue()
-        #         if isMC:
-        #             histo[reg][v._name].Scale(s.sigma*10**3/ntot_events[d.label][s.label])
-        #         outfile.cd()
-        #         histo[reg][v].Write()
-        if do_variations:
-            histo['incl']['nTightTopMixedVsnTightTopResolved_0TopMer'] = h[d.label][s.label]['incl']['nTightTopMixedVsnTightTopResolved_0TopMer']["nominal"]
-            histo['incl']['nTightTopMixedVsnTightTopResolved_1TopMer'] = h[d.label][s.label]['incl']['nTightTopMixedVsnTightTopResolved_1TopMer']["nominal"]
-        else:
-            histo['incl']['nTightTopMixedVsnTightTopResolved_0TopMer'] = h[d.label][s.label]['incl']['nTightTopMixedVsnTightTopResolved_0TopMer'].GetValue()
-            histo['incl']['nTightTopMixedVsnTightTopResolved_1TopMer'] = h[d.label][s.label]['incl']['nTightTopMixedVsnTightTopResolved_1TopMer'].GetValue()
-
-        # histo['incl']['nTightTopMixedVsnTightTopResolved_0TopMer'].Scale(s.sigma*10**3/ntot_events[d.label][s.label])
-        # histo['incl']['nTightTopMixedVsnTightTopResolved_1TopMer'].Scale(s.sigma*10**3/ntot_events[d.label][s.label])
-        histo['incl']['nTightTopMixedVsnTightTopResolved_0TopMer'].Write()
-        histo['incl']['nTightTopMixedVsnTightTopResolved_1TopMer'].Write()
-        outfile.Close()
-
-
-
-
-
 t0 = datetime.now()
 print("starting loop on datasets: ", [d.label for d in datasets])
 print("Local time :", t0)
@@ -741,14 +575,9 @@ for d in datasets:
     if 'Data' in d.label:
         isMC                = False
         sampleflag          = 0
-        if "Muon" in s.label:
-            DataMuon        = True
-        elif "JetMET" in s.label:
-            DataMuon        = False
     else:
         isMC                = True
         sampleflag          = 1
-        DataMuon            = None
 
     c_                      = cut
     h[d.label]              = {}
@@ -756,6 +585,17 @@ for d in datasets:
     if do_variations:
         h_varied[d.label]   = {}
     for s in s_list:
+        # Data: muon trigger for the Muon datasets, vetoed for the JetMET ones (no double counting); set per component
+        if isMC:
+            DataMuon        = None
+        elif "Muon" in s.label:
+            DataMuon        = True
+        elif "JetMET" in s.label:
+            DataMuon        = False
+        else:
+            print(f"ERROR: Data component {s.label} is neither a Muon nor a JetMET dataset: trigger selection not defined")
+            sys.exit(1)
+
         if tmpfold:
             repohisto_tmp = "/tmp/"+username+"/"
             if not os.path.exists(repohisto_tmp):
@@ -825,6 +665,17 @@ for d in datasets:
             print(chain[d.label][s.label])
         # df                  = ROOT.RDataFrame("Events", chain[d.label][s.label])
         df                  = ROOT.RDataFrame(tchains[d.label][s.label])
+        # Step-1 top candidates store POSITIONS in the step-1 good jet/fatjet lists (tools.get_jet/get_fatjet): converted to Jet/FatJet indices
+        # (before the Redefine of Jet_jetId for 2022/2023: the step-1 lists use the NanoAOD jetId)
+        df                  = df.Define("StepOneGoodJet_idx",        "StepOne_GoodJet_idx(Jet_pt, Jet_eta, RVec<int>(Jet_jetId))")\
+                                .Define("StepOneGoodFatJet_idx",     "StepOne_GoodFatJet_idx(FatJet_pt, FatJet_eta, RVec<int>(FatJet_jetId))")\
+                                .Redefine("TopResolved_idxJet0",     "StepOneIdx_to_CollectionIdx(TopResolved_idxJet0, StepOneGoodJet_idx)")\
+                                .Redefine("TopResolved_idxJet1",     "StepOneIdx_to_CollectionIdx(TopResolved_idxJet1, StepOneGoodJet_idx)")\
+                                .Redefine("TopResolved_idxJet2",     "StepOneIdx_to_CollectionIdx(TopResolved_idxJet2, StepOneGoodJet_idx)")\
+                                .Redefine("TopMixed_idxJet0",        "StepOneIdx_to_CollectionIdx(TopMixed_idxJet0, StepOneGoodJet_idx)")\
+                                .Redefine("TopMixed_idxJet1",        "StepOneIdx_to_CollectionIdx(TopMixed_idxJet1, StepOneGoodJet_idx)")\
+                                .Redefine("TopMixed_idxJet2",        "StepOneIdx_to_CollectionIdx(TopMixed_idxJet2, StepOneGoodJet_idx)")\
+                                .Redefine("TopMixed_idxFatJet",      "StepOneIdx_to_CollectionIdx(TopMixed_idxFatJet, StepOneGoodFatJet_idx)")
         if sampleflag:
             if s.year in [2024]:
                 df          = df.Define("SFbtag_nominal",   "1.0f")
@@ -899,9 +750,9 @@ for d in datasets:
         if do_histos:
             s_cut = cut_string(cut)
             if len(var) != 0 :
-                h[d.label][s.label] = bookhisto(df_wnom, regions_def, var, s_cut)
+                h[d.label][s.label] = bookhisto(df_wnom, regions_def, var, s_cut, "w_nominal", sampleflag, False)     # no cutflow print
             if len(var2d) != 0:
-                h_2D[d.label][s.label] = bookhisto2D(df_wnom, regions_def, var2d, s_cut)
+                h_2D[d.label][s.label] = bookhisto2D(df_wnom, regions_def, var2d, "w_nominal")
 
         
         if do_variations:
@@ -920,14 +771,12 @@ if do_histos:
     for d in datasets:
         if len(var):
             if do_variations:
-                print(h_varied.keys())
-                # print(h_varied[d.label].keys())
-                savehisto(d, h_varied, regions_def, var, s_cut, outfile_dict)
+                savehisto(d, h_varied, regions_def, var, s_cut, outfile_dict, variations, do_variations, ntot_events)
             else:
-                savehisto(d, h, regions_def, var, s_cut, outfile_dict)
-        # if len(var2d) != 0 :
-        #     savehisto2d(d, h_2D, regions_def, var2d, s_cut)
-        # print(d.label + " histos saved")
+                savehisto(d, h, regions_def, var, s_cut, outfile_dict, variations, do_variations, ntot_events)
+        if len(var2d) != 0:
+            savehisto2d(d, h_2D, regions_def, var2d, repohisto, ntot_events)
+        print(d.label + " histos saved")
 if do_snapshot:
     snapshot_df.GetValue()
     print("Snapshot done!")

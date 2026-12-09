@@ -1,5 +1,10 @@
 # to run from lxplus9
 import ROOT, os
+# Truncated/corrupted files: do NOT let ROOT try to recover them (TFile::Recover scans the whole
+# file over xrootd and hangs for a very long time, ignoring Ctrl+C). They are opened as zombies and skipped.
+ROOT.gEnv.SetValue("TFile.Recover", 0)
+# Avoid hanging forever on an unresponsive xrootd server
+ROOT.gEnv.SetValue("XNet.RequestTimeout", 120)
 from checkjobs import *
 from PhysicsTools.NanoAODTools.postprocessing.samples.samples import *
 from checkjobs import get_file_sizes, find_folder, job_exit_code, checkSubmitStatus
@@ -144,11 +149,16 @@ for sample in samples:
     path_file = folder.replace(redirector, "root://xrootd-cms.infn.it/")
     ntot = []
     out_strings = []
-    for f in tqdm(files_strings): 
+    bad_files = []
+    for f in tqdm(files_strings):
         f = path_file+"/"+f
         if not "Data" in sample.label:
             try:
                 rootfile = ROOT.TFile.Open(f)
+                if not rootfile or rootfile.IsZombie():
+                    print("Could not open file (zombie/truncated): ", f)
+                    bad_files.append(f)
+                    continue
                 runstree = rootfile.Get("Runs")
                 runstree.GetEntry(0)
                 geneventSumw = runstree.genEventSumw
@@ -158,22 +168,31 @@ for sample in samples:
                 n = round(abs(geneventSumw/eventweight))
                 out_strings.append(f)   # only after ntot is defined: a NaN genEventSumw makes round() raise -> file skipped, strings and ntot keep the same length
                 ntot.append(n)
+                rootfile.Close()
             except:
                 print("Could not open file: ", f)
+                bad_files.append(f)
                 continue
             # histo = rootfile.Get("plots/h_genweight")
             # ntot.append(histo.GetBinContent(2))
         else:
             try:
                 rootfile = ROOT.TFile.Open(f)
-                if rootfile.IsZombie():
-                    print("Could not open file (zombie): ", f)
+                if not rootfile or rootfile.IsZombie():
+                    print("Could not open file (zombie/truncated): ", f)
+                    bad_files.append(f)
                     continue
                 out_strings.append(f)
                 ntot.append(None)
+                rootfile.Close()
             except:
                 print("Could not open file: ", f)
+                bad_files.append(f)
                 continue
+    if bad_files:
+        print(f"Sample {sample.label}: skipped {len(bad_files)}/{len(files_strings)} files:")
+        for bf in bad_files:
+            print(f"\t{bf}")
     if hasattr(sample, "process"):
         out_dict[sample.process][sample.label] = {'strings': out_strings, "ntot": ntot}
         json_out[sample.process][sample.label] = out_dict[sample.process][sample.label]

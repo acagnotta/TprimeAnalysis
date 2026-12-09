@@ -196,3 +196,4 @@ for wp in working_points:
 
 
 c.SaveAs(f"{remoteFolderPath}/{var}.pdf")
+c.SaveAs(f"{remoteFolderPath}/{var}.png")

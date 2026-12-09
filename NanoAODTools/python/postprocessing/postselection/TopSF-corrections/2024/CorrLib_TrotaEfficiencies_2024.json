@@ -1,0 +1,734 @@
+{
+  "schema_version": 2,
+  "description": null,
+  "corrections": [
+    {
+      "name": "TrotaEfficiencies",
+      "description": null,
+      "version": 1,
+      "inputs": [
+        {
+          "name": "TopCat",
+          "type": "string",
+          "description": "Top category: Resolved, Mixed, Merged"
+        },
+        {
+          "name": "wp_cat",
+          "type": "string",
+          "description": "working point category: Loose, Tight, XTight"
+        },
+        {
+          "name": "TagCat",
+          "type": "string",
+          "description": "Tag category: topmatched, nonmatched, other"
+        },
+        {
+          "name": "TopCandidate_pt",
+          "type": "real",
+          "description": "Top candidate pt"
+        }
+      ],
+      "output": {
+        "name": "TrotaEfficiency",
+        "type": "real",
+        "description": "MC efficiency n_pass/n_total of the Trota top tagger WP in the region of the fit (-1: null bin)"
+      },
+      "generic_formulas": null,
+      "data": {
+        "nodetype": "category",
+        "input": "TopCat",
+        "content": [
+          {
+            "key": "Resolved",
+            "value": {
+              "nodetype": "category",
+              "input": "wp_cat",
+              "content": [
+                {
+                  "key": "Loose",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            0.9588455612429357,
+                            0.940269778203912,
+                            0.8581189218483493,
+                            0.4295102704252169
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            0.6483122657469693,
+                            0.6483122657469693,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            -1.0,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                {
+                  "key": "Tight",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            0.869716019717487,
+                            0.8703574588073818,
+                            0.742779123023501,
+                            0.23544690504774468
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            0.46223591045114815,
+                            0.46223591045114815,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            -1.0,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                {
+                  "key": "XTight",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            0.48450789208960443,
+                            0.6207158707550627,
+                            0.4382774075256912,
+                            0.055313966922766314
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            0.16418821894069718,
+                            0.16418821894069718,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            -1.0,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                }
+              ],
+              "default": null
+            }
+          },
+          {
+            "key": "Mixed",
+            "value": {
+              "nodetype": "category",
+              "input": "wp_cat",
+              "content": [
+                {
+                  "key": "Loose",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            0.9246813315998808,
+                            0.9490941516829456,
+                            0.9668839027766519,
+                            0.9668839027766519
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            0.6409505521787802,
+                            0.6409505521787802,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            -1.0,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                {
+                  "key": "Tight",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            0.813673948150196,
+                            0.8897543262590195,
+                            0.9256946926693002,
+                            0.9256946926693002
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            0.4474163422803078,
+                            0.4474163422803078,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            -1.0,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                {
+                  "key": "XTight",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            0.362710098135845,
+                            0.7004674718134888,
+                            0.7881662026290372,
+                            0.7881662026290372
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            0.15262001852915733,
+                            0.15262001852915733,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            -1.0,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                }
+              ],
+              "default": null
+            }
+          },
+          {
+            "key": "Merged",
+            "value": {
+              "nodetype": "category",
+              "input": "wp_cat",
+              "content": [
+                {
+                  "key": "Loose",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            0.533201005139077,
+                            0.9447411001801254,
+                            0.9447411001801254
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            -1.0,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            -1.0,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                {
+                  "key": "Tight",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            0.33768512310286786,
+                            0.9024195246503475,
+                            0.9024195246503475
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            -1.0,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            -1.0,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                {
+                  "key": "XTight",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            0.1722689207984267,
+                            0.8056499348339012,
+                            0.8056499348339012
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            -1.0,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "binning",
+                          "input": "TopCandidate_pt",
+                          "edges": [
+                            0.0,
+                            200.0,
+                            400.0,
+                            600.0,
+                            1000.0
+                          ],
+                          "content": [
+                            -1.0,
+                            -1.0,
+                            -1.0,
+                            -1.0
+                          ],
+                          "flow": "clamp"
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                }
+              ],
+              "default": null
+            }
+          }
+        ],
+        "default": null
+      }
+    }
+  ],
+  "compound_corrections": null
+}

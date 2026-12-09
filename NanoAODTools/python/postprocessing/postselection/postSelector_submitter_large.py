@@ -20,8 +20,11 @@ parser              = optparse.OptionParser(usage)
 parser.add_option("-d", "--dat",                    dest="dat",                 type=str,                                                                       help="Please enter a dataset name")
 # parser.add_option(      '--period',                 dest='period',              type=str,               default = "2023",                                       help='era you are running: 2022, 2022EE, 2023 or 2023postBPix')
 parser.add_option(      '--syst',                   dest='syst',                action='store_true',    default = False,                                        help='calculate jerc')
+parser.add_option(      '--splitJEC',               dest='splitJEC',            action='store_true',    default = False,                                        help='with --syst: also the split JES/JER sources (jer0-5, jesRegrouped_*), see postSelector.py (unclustEn is always there with --syst)')
+parser.add_option(      '--request_memory',         dest='request_memory',      type=int,               default = None,                                         help='request_memory of the jobs in MB (default: none in condor.sub, i.e. the condor default); e.g. 6000 with --splitJEC and all the variables (~3.3 GB RSS)')
 parser.add_option(      '--dryrun',                 dest='dryrun',              action='store_true',    default = False,                                        help='dryrun')
 parser.add_option(      '--noSFbtag',               dest='noSFbtag',            action='store_true',    default = False,                                        help='remove b tag SF')
+parser.add_option(      '--noRBTag',                dest='noRBTag',             action='store_true',    default = False,                                        help='remove the normalization r of the 2022/2023 shape b-tag SF (e.g. to derive r for an era without it)')
 parser.add_option(      '--noPuWeight',             dest='noPuWeight',          action='store_true',    default = False,                                        help='remove PU weight')
 parser.add_option(      '--noTopPtWeight',          dest='noTopPtWeight',       action='store_true',    default = False,                                        help='remove top pt weight')
 parser.add_option(      '--noTrotaSF',              dest='noTrotaSF',           action='store_true',    default = False,                                        help='remove Trota SF')
@@ -42,13 +45,13 @@ parser.add_option(      '--mergepath',           dest='mergepath',        type=s
 parser.add_option(      '--outpath',           dest='outpath',        type=str,    default = "",       help='path where you want to output histograms, if different from  path of the config file  ')
 parser.add_option(      '--verbose',           dest='verbose',        type=int,    default = 0,       help='output verbosity level  ')
 parser.add_option(      '--setupFile',           dest='setupFile',        type=str,    default = "analysis_TPrime.sh",       help='shell files to setup analysis in the home directory  ')
+parser.add_option(      '--nfiles_max',        dest='nfiles_max',       type=int,    default = 10000,       help='max number of files per sample (first nfiles_max files), only without --partsize: the output is normalized to the files processed')
 
 (opt, args)         = parser.parse_args()
 dataset_to_run      = opt.dat
 syst                = opt.syst
 dryrun              = opt.dryrun
-nfiles_max          = 10000
-# nfiles_max          = 10000 if not dryrun else 1
+nfiles_max          = opt.nfiles_max
 global_removed      = [n for n in REMOVABLE_WEIGHTS if getattr(opt, n)]     # --noXXX options given
 weightsets          = parse_weightsets(opt.weightset, global_removed)       # [(label, removed weights)], same folders as in postSelector.py
 print("weightsets: ", [label for label, removed in weightsets])
@@ -135,6 +138,8 @@ def sub_writer(run_folder, log_folder, dataset, suffix):
     # f.write("transfer_output_remaps  = \""+outname+"_Skim.root=root://eosuser.cern.ch///eos/user/"+inituser + "/" + username+"/DarkMatter/topcandidate_file/"+dat_name+"_Skim.root\"\n")
     # f.write('requirements            = (TARGET.OpSysAndVer =?= "CentOS7")\n')
     f.write("+JobFlavour             = \"nextweek\"\n") # options are espresso = 20 minutes, microcentury = 1 hour, longlunch = 2 hours, workday = 8 hours, tomorrow = 1 day, testmatch = 3 days, nextweek = 1 week
+    if opt.request_memory is not None:
+        f.write("request_memory          = "+str(opt.request_memory)+"\n")
     f.write('+JobTag                 = "'+dataset+suffix+'"\n')
     f.write("executable              = "+run_folder+"runner.sh\n")
     f.write("arguments               = \n")
@@ -165,6 +170,8 @@ def runner_writer(run_folder, dataset, dict_samples_file, hist_folder, nfiles_ma
 
     if syst:
         pycommand += " --syst"
+        if opt.splitJEC:
+            pycommand += " --splitJEC"
     for n in global_removed:
         pycommand += f" --{n}"
     if opt.weightset is not None:

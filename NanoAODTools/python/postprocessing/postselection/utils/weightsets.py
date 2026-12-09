@@ -1,9 +1,11 @@
 import sys
 
 # weights that can be removed from the event weight: option name -> column in the RDataFrame
+# (every name needs its --<name> option in postSelector.py and postSelector_submitter_large.py)
 # the order is the one of the names in the output folders
 REMOVABLE_WEIGHTS = {
     "noSFbtag":         "SFbtag_nominal",
+    "noRBTag":          "rBTag",                    # normalization r of the 2022/2023 shape b-tag SF (BTagSF-normalization/rBTag.json), 1 for 2024; removed also with noSFbtag
     "noPuWeight":       "puWeight",
     "noTopPtWeight":    "w_topPt",
     "noTrotaSF":        "TotalTrotaEventWeight",

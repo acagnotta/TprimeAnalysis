@@ -34,6 +34,49 @@ def get_file_sizes(directory_url, cert_path, ca_path):
         print(f"Errore nell'esecuzione di davix-ls: {e}")
         return {}
 
+def _read_root_header_fEND(url, timeout=60):
+    # Reads only the first bytes of a ROOT file (header) via xrootd and returns its fEND,
+    # i.e. the size the file should have. Returns -1 if it is not a ROOT file, None if it cannot be read.
+    import struct
+    from XRootD import client
+    f = client.File()
+    try:
+        status, _ = f.open(url, timeout=timeout)
+        if not status.ok:
+            return None
+        status, data = f.read(0, 64, timeout=timeout)
+        if not status.ok or data is None or len(data) < 16:
+            return None
+    finally:
+        f.close()
+    if data[:4] != b"root":
+        return -1
+    version = struct.unpack(">i", data[4:8])[0]
+    if version >= 1000000:  # large file: 64-bit pointers
+        return struct.unpack(">q", data[12:20])[0]
+    return struct.unpack(">i", data[12:16])[0]
+
+def get_truncated_files(folder, redirector, file_sizes, nthreads=16):
+    # Returns the files on tier that are truncated (size on tier < fEND written in the ROOT header,
+    # e.g. a failed transfer) or are not ROOT files. Only the header is read, so it is fast.
+    # Files whose header cannot be read (network problems) are NOT flagged, only reported.
+    from concurrent.futures import ThreadPoolExecutor
+    xrd_folder = folder.replace(redirector, "root://xrootd-cms.infn.it/")
+    to_check   = {name: size for name, size in file_sizes.items() if size >= 1000}
+    with ThreadPoolExecutor(max_workers=nthreads) as pool:
+        fENDs = dict(zip(to_check, pool.map(lambda name: _read_root_header_fEND(xrd_folder+"/"+name), to_check)))
+    truncated = []
+    for name, fEND in fENDs.items():
+        if fEND is None:
+            print(f"WARNING: could not read the header of {name}, truncation not checked")
+        elif fEND == -1:
+            print(f"Corrupted file (not a ROOT file): {name}")
+            truncated.append(name)
+        elif fEND > to_check[name]:
+            print(f"Truncated file: {name}, size on tier {to_check[name]} bytes, should be {fEND}")
+            truncated.append(name)
+    return truncated
+
 def find_folder(redirector, username, remote_dir, dataset_label, cert_path, ca_path):
     results = subprocess.run([
         'davix-ls', '-E', cert_path, '--capath', ca_path, redirector+"/store/user/"+username+"/"+remote_dir+"/"+dataset_label+"/"
@@ -84,6 +127,7 @@ def checkSubmitStatus(redirector, username, uid, sample, running_folder, remote_
     file_sizes                      = get_file_sizes(davixfolder, proxy, "/cvmfs/cms.cern.ch/grid/etc/grid-security/certificates/")
     total_files_onTier              = len(file_sizes)
     fileNumbers_onTier              = [int(file_name.split("_")[-1].split(".")[0]) for file_name, file_size in file_sizes.items()]
+    truncated_files                 = get_truncated_files(davixfolder, redirector, file_sizes)
     njobs_toResubmit     = 0
     njobs_notFoundOnTier = 0
     njobs_emptyFile      = 0
@@ -100,7 +144,8 @@ def checkSubmitStatus(redirector, username, uid, sample, running_folder, remote_
             resubmit_job                     = True
         else:
             file_size = file_sizes[file_name]
-            if file_size < 1000:
+            # empty or truncated/corrupted file (counted together in the "empty" outputs)
+            if file_size < 1000 or file_name in truncated_files:
                 # print(f"File: {file_name}, Size: {file_size} bytes")
                 njobs_emptyFile             += 1
                 njobs_toResubmit            += 1
@@ -192,10 +237,11 @@ def check_status_submission(dataset,username, uid, remote_folder_name, redirecto
     err_folder = os.environ.get('PWD')+ f"/tmp/{dataset}/condor/error"
     log_folder = os.environ.get('PWD')+ f"/tmp/{dataset}/condor/log"
     out_folder = os.environ.get('PWD')+ f"/tmp/{dataset}/condor/output"
-    
+    truncated_files = get_truncated_files(davixfolder, redirector, file_sizes)
+
     for file_name, file_size in file_sizes.items():
-       
-        if file_size >= 1000:
+
+        if file_size >= 1000 and file_name not in truncated_files:
             # job_success += 1
             # print(file_name)
             idx_file = file_name.split("_")[-1].replace('.root','')

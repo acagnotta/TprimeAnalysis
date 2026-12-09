@@ -42,6 +42,7 @@ def cms_canvas_1D(canv_name, x_min, x_max, y_min, y_max, xtitle, ytitle, iPos=11
     return canv
 
 def save_pdf(canv, path, close=True):
+    # saves path (.pdf) and the same plot as .png (path with /pdf/ -> /png/)
     # pdf page with the same proportions as the canvas (cmsstyle sets a 20x20 cm paper: white space around the plot,
     # and the wide canvases were shifted and cut); the longer side is 28 cm, ROOT caps the pdf page at ~29.7 cm (A4)
     ratio = canv.GetWw() / canv.GetWh()
@@ -49,7 +50,11 @@ def save_pdf(canv, path, close=True):
         ROOT.gStyle.SetPaperSize(28., 28. / ratio)
     else:
         ROOT.gStyle.SetPaperSize(28. * ratio, 28.)
-    CMS.SaveCanvas(canv, path, close=close)
+    CMS.SaveCanvas(canv, path, close=False)
+    # same plot also as png, in the png/ tree that mirrors pdf/ (stacks/png/1D, stacks/png/2D)
+    png_path = path.replace("/pdf/", "/png/")[:-len(".pdf")] + ".png"
+    os.makedirs(os.path.dirname(png_path), exist_ok=True)
+    CMS.SaveCanvas(canv, png_path, close=close)
 
 def plot(h, folder, fillcolor, canv_name = "canv" ,extraTest="Preliminary", iPos=0, energy="13", lumi = "",  addInfo="", ytitle = "Efficiency"):
 
@@ -78,12 +83,14 @@ def plot(h, folder, fillcolor, canv_name = "canv" ,extraTest="Preliminary", iPos
     hdf.GetYaxis().SetMaxDigits(1)
     # Shift multiplier position
     ROOT.TGaxis.SetExponentOffset(-0.10, 0.01, "Y")
-    leg = CMS.cmsLeg(0.5, 0.1, 0.98, 0.5, textSize=0.04)
+    # compact legend in the empty lower-right corner (efficiency plateau above it), entries with marker + error bar:
+    # with "l" the entries were two lines spread over half of the plot and the simulation one was not red
+    leg = CMS.cmsLeg(0.62, 0.20, 0.92, 0.36, textSize=0.045)
     if type(h)==list:
         CMS.cmsDraw(h[1], "P", marker= 8, lcolor =  ROOT.TColor.GetColor("#e42536"), mcolor =  ROOT.TColor.GetColor("#e42536"))
-        leg.AddEntry(h[1], "Simulation", "l")
         CMS.cmsDraw(h[0], "P", marker= 8, lcolor = ROOT.kBlack, mcolor = ROOT.kBlack)
-        leg.AddEntry(h[0], "Data", "l")
+        leg.AddEntry(h[0], "Data", "pe")
+        leg.AddEntry(h[1], "Simulation", "pe")
         leg.Draw("same")
     else:
         if ytitle=="SF":
@@ -91,7 +98,6 @@ def plot(h, folder, fillcolor, canv_name = "canv" ,extraTest="Preliminary", iPos
         else:
             CMS.cmsDraw(h1, "P", marker= 8 ,lcolor = fillcolor, mcolor = fillcolor)
     save_pdf(canv, folder+"/pdf/1D/"+canv_name+".pdf")
-    # CMS.SaveCanvas(canv, folder+"/png/"+canv_name+".png")
     # CMS.SaveCanvas(canv, folder+"/C/"+canv_name+".C")
 
 def plot2D(h1, folder, v, canv_name = "canv2d" ,extraTest="Simulation", iPos=0, energy="13", lumi = "",  addInfo="", ztitle="Efficiency"):
@@ -138,7 +144,6 @@ def plot2D(h1, folder, v, canv_name = "canv2d" ,extraTest="Simulation", iPos=0, 
     CMS.UpdatePalettePosition(h1, canv)
     
     save_pdf(canv, folder+"/pdf/2D/"+canv_name+".pdf")
-    # CMS.SaveCanvas(canv, folder+"/png/"+canv_name+".png")
     # CMS.SaveCanvas(canv, folder+"/C/"+canv_name+".C")
 
 cut  = requirements  ### defined in variables.py 
@@ -669,7 +674,7 @@ def plot_map(h, canv_name, ytitle, ylabels, ztitle, z_min, z_max):
 
     canv    = ROOT.TCanvas(canv_name, "", 1400, 800)
     canv.SetLeftMargin(0.14)
-    canv.SetRightMargin(0.13)
+    canv.SetRightMargin(0.15)                   # room for the z-axis title (with 0.13 "SF" was cut at the right edge)
     canv.SetBottomMargin(0.16)
     canv.SetTopMargin(0.07)
     h_plot.Draw("COLZ TEXT E")
@@ -680,7 +685,7 @@ def plot_map(h, canv_name, ytitle, ylabels, ztitle, z_min, z_max):
     latex.SetTextAlign(11)
     latex.DrawLatex(0.14, 0.945, "#bf{CMS} #it{Preliminary}")
     latex.SetTextAlign(31)
-    latex.DrawLatex(0.87, 0.945, f"{lumi} fb^{{-1}} (13.6 TeV)")
+    latex.DrawLatex(1. - canv.GetRightMargin(), 0.945, f"{lumi} fb^{{-1}} (13.6 TeV)")
     save_pdf(canv, repostack + "/pdf/2D/" + canv_name + ".pdf")
 
 
@@ -739,12 +744,13 @@ for jv in jet_vars:
     print_table(f"eff MC vs MET, bins of {short}",   eff_mc_incl,   eff_mc_slices,   jv["slice_labels"])
 
     # plots: curves vs MET per bin of the jet variable
-    # SF y range from the points with error < 0.05 (a few low-stat bins, e.g. 0 AK8 at MET 500-1000, would squash the plot; they end up
-    # out of the frame); the points stay in the lower ~60% of the frame, the legend is above them
-    sf_points   = [(h.GetBinContent(i), h.GetBinError(i)) for h in [sf_incl] + sf_slices for i in range(1, h.GetNbinsX() + 1)
-                   if h.GetBinContent(i) > 0 and h.GetBinError(i) < 0.05]
-    sf_low      = min(v - e for v, e in sf_points) - 0.05
-    sf_high     = max(v + e for v, e in sf_points)
+    # SF y range: every point is in the frame (also the low-stat ones, e.g. 0 AK8 at MET 500-1000); the error bars count only for the
+    # points with error < 0.05 (the large bars of the low-stat bins would squash the plot and may be cut at the edge);
+    # the points stay in the lower ~60% of the frame, the legend is above them
+    sf_all      = [(h.GetBinContent(i), h.GetBinError(i)) for h in [sf_incl] + sf_slices for i in range(1, h.GetNbinsX() + 1)
+                   if h.GetBinContent(i) > 0]
+    sf_low      = min(v - (e if e < 0.05 else 0) for v, e in sf_all) - 0.05
+    sf_high     = max(v + (e if e < 0.05 else 0) for v, e in sf_all)
     sf_top      = sf_low + (sf_high - sf_low) / 0.6
     plot_overlay(sf_incl,       sf_slices,       jv["slice_labels"], f"TriggerEff_{short}_slices_SF",      "SF",                 sf_low, sf_top, jv["ytitle"])
     plot_overlay(eff_data_incl, eff_data_slices, jv["slice_labels"], f"TriggerEff_{short}_slices_effData", "Efficiency (data)",  0., 1.65, jv["ytitle"])

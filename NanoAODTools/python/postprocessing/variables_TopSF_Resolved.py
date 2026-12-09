@@ -62,9 +62,8 @@ vars.append(variable(name = "Jet_btagPNetB",    title = "jet btag score",   nbin
 # vars.append(variable(name = "TopResolved_TopScore_nominal", title= "Top Resolved Score", nbins = 20, xmin = 0, xmax=1, noUnOvFlowbin = True))
 
 
-# vars.append(variable(name = "EventTopCategory", title= "Top Category", nbins = 7, xmin = 0.5, xmax = 7.5))
+# vars.append(variable(name = "EventTopCategory", title= "Top Category", nbins = 10, xmin = 0.5, xmax = 10.5))     # 1-3 XT, 4-6 Tight-not-XT, 7-9 Loose-not-Tight, 10 else
 # vars.append(variable(name = "Top_truth", title= "Top Truth", nbins = 4, xmin = -0.5, xmax = 3.5, MConly = True))
-# vars.append(variable(name = "EventTopCategoryWithTruth", title= "Top Category (only true)", nbins = 4, xmin = 0.5, xmax = 4.5, MConly = True))
 # vars.append(variable(name = "Top_mass", title= "Top mass [GeV]", nbins = 30, xmin = 100, xmax=250, noUnOvFlowbin = True))
 # vars.append(variable(name = "Top_pt", title= "Top p_{T} [GeV]", nbins = 30, xmin = 100, xmax=1000, noUnOvFlowbin = True))
 # vars.append(variable(name = "Top_score", title= "Top Score", nbins = 40, xmin = 0, xmax=1, noUnOvFlowbin = True))
@@ -103,7 +102,7 @@ vars2D = []
 ######## REGIONS DEFINITION ########
 ####################################
 
-# Top tagging WPs are taken per era from ../postselection/TopTagging_WorkingPoints.json in postSelector.py --> BestTopResolved_passLoose (10%), BestTopResolved_passTight (5%)
+# Top tagging WPs are taken per era from ../postselection/TopTagging_WorkingPoints.json in postSelector.py --> BestTopResolved_passLoose (10%), BestTopResolved_passTight (5%), BestTopResolved_passXTight (1%)
 
 
 semilepPresel               = ""
@@ -111,7 +110,7 @@ semilepPresel_njg2_nfjeq0   = "nGoodJet>2 && nGoodFatJet==0"
 semilepPresel_njfgeq1       = "nGoodFatJet>0"
 semilepPresel_MET           = "PuppiMET_T1_pt_nominal>50"
 semilepPresel_MET_W         = "W_pt>150 && PuppiMET_T1_pt_nominal>50"
-semilepPreselResolved       = "W_pt>150 && PuppiMET_T1_pt_nominal>50 && dR_bJetTopLep_BestTopResolved>=1.2 && dR_muTopLep_BestTopResolved>=1.2"
+semilepPreselResolved       = "BestTopResolved_idx>=0 && W_pt>150 && PuppiMET_T1_pt_nominal>50 && dR_bJetTopLep_BestTopResolved>=1.2 && dR_muTopLep_BestTopResolved>=1.2" # BestTopResolved_idx>=0: at least one Resolved candidate made of GoodJet
 
 topResolved_topmatched      = "TopResolvedMatched_to_GenTop_dR0p2"
 topResolved_nonmatched      = "!TopResolvedMatched_to_GenTop_dR0p2"
@@ -123,6 +122,8 @@ topResolved_LooseButNotTight_pass       = "BestTopResolved_passLoose && !BestTop
 topResolved_LooseButNotTight_fail       = "!BestTopResolved_passLoose"
 topResolved_Loose_pass                  = "BestTopResolved_passLoose"
 topResolved_Loose_fail                  = "!BestTopResolved_passLoose"
+topResolved_XTight_pass                    = "BestTopResolved_passXTight"
+topResolved_XTight_fail                    = "!BestTopResolved_passXTight"
 
 
 
@@ -247,6 +248,43 @@ regions_Resolved                        = {
                                             "SemiLep_ResolvedTight_pt600to1000_fail_topmatched":                   semilepPreselResolved + " && (BestTopResolved_pt>=600) && (BestTopResolved_pt<1000)" + " && " + topResolved_Tight_fail   + " && " + topResolved_topmatched,
                                             "SemiLep_ResolvedTight_pt600to1000_fail_nonmatched":                   semilepPreselResolved + " && (BestTopResolved_pt>=600) && (BestTopResolved_pt<1000)" + " && " + topResolved_Tight_fail   + " && " + topResolved_nonmatched,
                                             "SemiLep_ResolvedTight_pt600to1000_fail_other":                        semilepPreselResolved + " && (BestTopResolved_pt>=600) && (BestTopResolved_pt<1000)" + " && " + topResolved_Tight_fail   + " && " + topResolved_other,
+
+                                            ###### XTight ######
+                                            "SemiLep_ResolvedXTight_pt0to200_pass":                                 semilepPreselResolved + " && (BestTopResolved_pt>=0) && (BestTopResolved_pt<200)" + " && " + topResolved_XTight_pass,
+                                            "SemiLep_ResolvedXTight_pt0to200_fail":                                 semilepPreselResolved + " && (BestTopResolved_pt>=0) && (BestTopResolved_pt<200)" + " && " + topResolved_XTight_fail,
+                                            "SemiLep_ResolvedXTight_pt0to200_pass_topmatched":                      semilepPreselResolved + " && (BestTopResolved_pt>=0) && (BestTopResolved_pt<200)" + " && " + topResolved_XTight_pass      + " && " + topResolved_topmatched,
+                                            "SemiLep_ResolvedXTight_pt0to200_pass_nonmatched":                      semilepPreselResolved + " && (BestTopResolved_pt>=0) && (BestTopResolved_pt<200)" + " && " + topResolved_XTight_pass      + " && " + topResolved_nonmatched,
+                                            "SemiLep_ResolvedXTight_pt0to200_pass_other":                           semilepPreselResolved + " && (BestTopResolved_pt>=0) && (BestTopResolved_pt<200)" + " && " + topResolved_XTight_pass      + " && " + topResolved_other,
+                                            "SemiLep_ResolvedXTight_pt0to200_fail_topmatched":                      semilepPreselResolved + " && (BestTopResolved_pt>=0) && (BestTopResolved_pt<200)" + " && " + topResolved_XTight_fail      + " && " + topResolved_topmatched,
+                                            "SemiLep_ResolvedXTight_pt0to200_fail_nonmatched":                      semilepPreselResolved + " && (BestTopResolved_pt>=0) && (BestTopResolved_pt<200)" + " && " + topResolved_XTight_fail      + " && " + topResolved_nonmatched,
+                                            "SemiLep_ResolvedXTight_pt0to200_fail_other":                           semilepPreselResolved + " && (BestTopResolved_pt>=0) && (BestTopResolved_pt<200)" + " && " + topResolved_XTight_fail      + " && " + topResolved_other,
+
+                                            "SemiLep_ResolvedXTight_pt200to400_pass":                               semilepPreselResolved + " && (BestTopResolved_pt>=200) && (BestTopResolved_pt<400)" + " && " + topResolved_XTight_pass,
+                                            "SemiLep_ResolvedXTight_pt200to400_fail":                               semilepPreselResolved + " && (BestTopResolved_pt>=200) && (BestTopResolved_pt<400)" + " && " + topResolved_XTight_fail,
+                                            "SemiLep_ResolvedXTight_pt200to400_pass_topmatched":                    semilepPreselResolved + " && (BestTopResolved_pt>=200) && (BestTopResolved_pt<400)" + " && " + topResolved_XTight_pass    + " && " + topResolved_topmatched,
+                                            "SemiLep_ResolvedXTight_pt200to400_pass_nonmatched":                    semilepPreselResolved + " && (BestTopResolved_pt>=200) && (BestTopResolved_pt<400)" + " && " + topResolved_XTight_pass    + " && " + topResolved_nonmatched,
+                                            "SemiLep_ResolvedXTight_pt200to400_pass_other":                         semilepPreselResolved + " && (BestTopResolved_pt>=200) && (BestTopResolved_pt<400)" + " && " + topResolved_XTight_pass    + " && " + topResolved_other,
+                                            "SemiLep_ResolvedXTight_pt200to400_fail_topmatched":                    semilepPreselResolved + " && (BestTopResolved_pt>=200) && (BestTopResolved_pt<400)" + " && " + topResolved_XTight_fail    + " && " + topResolved_topmatched,
+                                            "SemiLep_ResolvedXTight_pt200to400_fail_nonmatched":                    semilepPreselResolved + " && (BestTopResolved_pt>=200) && (BestTopResolved_pt<400)" + " && " + topResolved_XTight_fail    + " && " + topResolved_nonmatched,
+                                            "SemiLep_ResolvedXTight_pt200to400_fail_other":                         semilepPreselResolved + " && (BestTopResolved_pt>=200) && (BestTopResolved_pt<400)" + " && " + topResolved_XTight_fail    + " && " + topResolved_other,
+
+                                            "SemiLep_ResolvedXTight_pt400to600_pass":                               semilepPreselResolved + " && (BestTopResolved_pt>=400) && (BestTopResolved_pt<600)" + " && " + topResolved_XTight_pass,
+                                            "SemiLep_ResolvedXTight_pt400to600_fail":                               semilepPreselResolved + " && (BestTopResolved_pt>=400) && (BestTopResolved_pt<600)" + " && " + topResolved_XTight_fail,
+                                            "SemiLep_ResolvedXTight_pt400to600_pass_topmatched":                    semilepPreselResolved + " && (BestTopResolved_pt>=400) && (BestTopResolved_pt<600)" + " && " + topResolved_XTight_pass    + " && " + topResolved_topmatched,
+                                            "SemiLep_ResolvedXTight_pt400to600_pass_nonmatched":                    semilepPreselResolved + " && (BestTopResolved_pt>=400) && (BestTopResolved_pt<600)" + " && " + topResolved_XTight_pass    + " && " + topResolved_nonmatched,
+                                            "SemiLep_ResolvedXTight_pt400to600_pass_other":                         semilepPreselResolved + " && (BestTopResolved_pt>=400) && (BestTopResolved_pt<600)" + " && " + topResolved_XTight_pass    + " && " + topResolved_other,
+                                            "SemiLep_ResolvedXTight_pt400to600_fail_topmatched":                    semilepPreselResolved + " && (BestTopResolved_pt>=400) && (BestTopResolved_pt<600)" + " && " + topResolved_XTight_fail    + " && " + topResolved_topmatched,
+                                            "SemiLep_ResolvedXTight_pt400to600_fail_nonmatched":                    semilepPreselResolved + " && (BestTopResolved_pt>=400) && (BestTopResolved_pt<600)" + " && " + topResolved_XTight_fail    + " && " + topResolved_nonmatched,
+                                            "SemiLep_ResolvedXTight_pt400to600_fail_other":                         semilepPreselResolved + " && (BestTopResolved_pt>=400) && (BestTopResolved_pt<600)" + " && " + topResolved_XTight_fail    + " && " + topResolved_other,
+
+                                            "SemiLep_ResolvedXTight_pt600to1000_pass":                              semilepPreselResolved + " && (BestTopResolved_pt>=600) && (BestTopResolved_pt<1000)" + " && " + topResolved_XTight_pass,
+                                            "SemiLep_ResolvedXTight_pt600to1000_fail":                              semilepPreselResolved + " && (BestTopResolved_pt>=600) && (BestTopResolved_pt<1000)" + " && " + topResolved_XTight_fail,
+                                            "SemiLep_ResolvedXTight_pt600to1000_pass_topmatched":                   semilepPreselResolved + " && (BestTopResolved_pt>=600) && (BestTopResolved_pt<1000)" + " && " + topResolved_XTight_pass   + " && " + topResolved_topmatched,
+                                            "SemiLep_ResolvedXTight_pt600to1000_pass_nonmatched":                   semilepPreselResolved + " && (BestTopResolved_pt>=600) && (BestTopResolved_pt<1000)" + " && " + topResolved_XTight_pass   + " && " + topResolved_nonmatched,
+                                            "SemiLep_ResolvedXTight_pt600to1000_pass_other":                        semilepPreselResolved + " && (BestTopResolved_pt>=600) && (BestTopResolved_pt<1000)" + " && " + topResolved_XTight_pass   + " && " + topResolved_other,
+                                            "SemiLep_ResolvedXTight_pt600to1000_fail_topmatched":                   semilepPreselResolved + " && (BestTopResolved_pt>=600) && (BestTopResolved_pt<1000)" + " && " + topResolved_XTight_fail   + " && " + topResolved_topmatched,
+                                            "SemiLep_ResolvedXTight_pt600to1000_fail_nonmatched":                   semilepPreselResolved + " && (BestTopResolved_pt>=600) && (BestTopResolved_pt<1000)" + " && " + topResolved_XTight_fail   + " && " + topResolved_nonmatched,
+                                            "SemiLep_ResolvedXTight_pt600to1000_fail_other":                        semilepPreselResolved + " && (BestTopResolved_pt>=600) && (BestTopResolved_pt<1000)" + " && " + topResolved_XTight_fail   + " && " + topResolved_other,
                                         }
 
 

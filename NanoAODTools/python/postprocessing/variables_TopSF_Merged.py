@@ -62,9 +62,8 @@ vars.append(variable(name = "Jet_btagPNetB",    title = "jet btag score",   nbin
 # vars.append(variable(name = "TopResolved_TopScore_nominal", title= "Top Resolved Score", nbins = 20, xmin = 0, xmax=1, noUnOvFlowbin = True))
 
 
-# vars.append(variable(name = "EventTopCategory", title= "Top Category", nbins = 7, xmin = 0.5, xmax = 7.5))
+# vars.append(variable(name = "EventTopCategory", title= "Top Category", nbins = 10, xmin = 0.5, xmax = 10.5))     # 1-3 XT, 4-6 Tight-not-XT, 7-9 Loose-not-Tight, 10 else
 # vars.append(variable(name = "Top_truth", title= "Top Truth", nbins = 4, xmin = -0.5, xmax = 3.5, MConly = True))
-# vars.append(variable(name = "EventTopCategoryWithTruth", title= "Top Category (only true)", nbins = 4, xmin = 0.5, xmax = 4.5, MConly = True))
 # vars.append(variable(name = "Top_mass", title= "Top mass [GeV]", nbins = 30, xmin = 100, xmax=250, noUnOvFlowbin = True))
 # vars.append(variable(name = "Top_pt", title= "Top p_{T} [GeV]", nbins = 30, xmin = 100, xmax=1000, noUnOvFlowbin = True))
 # vars.append(variable(name = "Top_score", title= "Top Score", nbins = 40, xmin = 0, xmax=1, noUnOvFlowbin = True))
@@ -103,7 +102,7 @@ vars2D = []
 ######## REGIONS DEFINITION ########
 ####################################
 
-# Top tagging WPs are taken per era from ../postselection/TopTagging_WorkingPoints.json in postSelector.py --> BestTopMerged_passLoose (10%), BestTopMerged_passTight (5%)
+# Top tagging WPs are taken per era from ../postselection/TopTagging_WorkingPoints.json in postSelector.py --> BestTopMerged_passLoose (10%), BestTopMerged_passTight (5%), BestTopMerged_passXTight (1%)
 
 
 semilepPresel               = ""
@@ -111,7 +110,7 @@ semilepPresel_njg2_nfjeq0   = "nGoodJet>2 && nGoodFatJet==0"
 semilepPresel_njfgeq1       = "nGoodFatJet>0"
 semilepPresel_MET           = "PuppiMET_T1_pt_nominal>50"
 semilepPresel_MET_W         = "W_pt>150 && PuppiMET_T1_pt_nominal>50"
-semilepPreselMerged         = "W_pt>150 && PuppiMET_T1_pt_nominal>50 && dR_bJetTopLep_BestTopMerged>=1.2 && dR_muTopLep_BestTopMerged>=1.2"
+semilepPreselMerged         = "BestTopMerged_idx>=0 && W_pt>150 && PuppiMET_T1_pt_nominal>50 && dR_bJetTopLep_BestTopMerged>=1.2 && dR_muTopLep_BestTopMerged>=1.2" # BestTopMerged_idx>=0: at least one GoodFatJet (probe pt>200, so the pt0to200 regions are empty)
 
 topMerged_topmatched        = "TopMergedMatched_to_GenTop_dR0p2"
 topMerged_nonmatched        = "!TopMergedMatched_to_GenTop_dR0p2"
@@ -125,6 +124,8 @@ topMerged_LooseButNotTight_pass         = "BestTopMerged_passLoose && !BestTopMe
 topMerged_LooseButNotTight_fail         = "!BestTopMerged_passLoose"
 topMerged_Loose_pass                    = "BestTopMerged_passLoose"
 topMerged_Loose_fail                    = "!BestTopMerged_passLoose"
+topMerged_XTight_pass                    = "BestTopMerged_passXTight"
+topMerged_XTight_fail                    = "!BestTopMerged_passXTight"
 
 
 regions_Merged                        = {
@@ -247,6 +248,43 @@ regions_Merged                        = {
                                             "SemiLep_MergedTight_pt600to1000_fail_topmatched":                   semilepPreselMerged + " && (BestTopMerged_pt>=600) && (BestTopMerged_pt<1000)" + " && " + topMerged_Tight_fail   + " && " + topMerged_topmatched,
                                             "SemiLep_MergedTight_pt600to1000_fail_nonmatched":                   semilepPreselMerged + " && (BestTopMerged_pt>=600) && (BestTopMerged_pt<1000)" + " && " + topMerged_Tight_fail   + " && " + topMerged_nonmatched,
                                             "SemiLep_MergedTight_pt600to1000_fail_other":                        semilepPreselMerged + " && (BestTopMerged_pt>=600) && (BestTopMerged_pt<1000)" + " && " + topMerged_Tight_fail   + " && " + topMerged_other,
+
+                                            ###### XTight ######
+                                            "SemiLep_MergedXTight_pt0to200_pass":                                 semilepPreselMerged + " && (BestTopMerged_pt>=0) && (BestTopMerged_pt<200)" + " && " + topMerged_XTight_pass,
+                                            "SemiLep_MergedXTight_pt0to200_fail":                                 semilepPreselMerged + " && (BestTopMerged_pt>=0) && (BestTopMerged_pt<200)" + " && " + topMerged_XTight_fail,
+                                            "SemiLep_MergedXTight_pt0to200_pass_topmatched":                      semilepPreselMerged + " && (BestTopMerged_pt>=0) && (BestTopMerged_pt<200)" + " && " + topMerged_XTight_pass      + " && " + topMerged_topmatched,
+                                            "SemiLep_MergedXTight_pt0to200_pass_nonmatched":                      semilepPreselMerged + " && (BestTopMerged_pt>=0) && (BestTopMerged_pt<200)" + " && " + topMerged_XTight_pass      + " && " + topMerged_nonmatched,
+                                            "SemiLep_MergedXTight_pt0to200_pass_other":                           semilepPreselMerged + " && (BestTopMerged_pt>=0) && (BestTopMerged_pt<200)" + " && " + topMerged_XTight_pass      + " && " + topMerged_other,
+                                            "SemiLep_MergedXTight_pt0to200_fail_topmatched":                      semilepPreselMerged + " && (BestTopMerged_pt>=0) && (BestTopMerged_pt<200)" + " && " + topMerged_XTight_fail      + " && " + topMerged_topmatched,
+                                            "SemiLep_MergedXTight_pt0to200_fail_nonmatched":                      semilepPreselMerged + " && (BestTopMerged_pt>=0) && (BestTopMerged_pt<200)" + " && " + topMerged_XTight_fail      + " && " + topMerged_nonmatched,
+                                            "SemiLep_MergedXTight_pt0to200_fail_other":                           semilepPreselMerged + " && (BestTopMerged_pt>=0) && (BestTopMerged_pt<200)" + " && " + topMerged_XTight_fail      + " && " + topMerged_other,
+
+                                            "SemiLep_MergedXTight_pt200to400_pass":                               semilepPreselMerged + " && (BestTopMerged_pt>=200) && (BestTopMerged_pt<400)" + " && " + topMerged_XTight_pass,
+                                            "SemiLep_MergedXTight_pt200to400_fail":                               semilepPreselMerged + " && (BestTopMerged_pt>=200) && (BestTopMerged_pt<400)" + " && " + topMerged_XTight_fail,
+                                            "SemiLep_MergedXTight_pt200to400_pass_topmatched":                    semilepPreselMerged + " && (BestTopMerged_pt>=200) && (BestTopMerged_pt<400)" + " && " + topMerged_XTight_pass    + " && " + topMerged_topmatched,
+                                            "SemiLep_MergedXTight_pt200to400_pass_nonmatched":                    semilepPreselMerged + " && (BestTopMerged_pt>=200) && (BestTopMerged_pt<400)" + " && " + topMerged_XTight_pass    + " && " + topMerged_nonmatched,
+                                            "SemiLep_MergedXTight_pt200to400_pass_other":                         semilepPreselMerged + " && (BestTopMerged_pt>=200) && (BestTopMerged_pt<400)" + " && " + topMerged_XTight_pass    + " && " + topMerged_other,
+                                            "SemiLep_MergedXTight_pt200to400_fail_topmatched":                    semilepPreselMerged + " && (BestTopMerged_pt>=200) && (BestTopMerged_pt<400)" + " && " + topMerged_XTight_fail    + " && " + topMerged_topmatched,
+                                            "SemiLep_MergedXTight_pt200to400_fail_nonmatched":                    semilepPreselMerged + " && (BestTopMerged_pt>=200) && (BestTopMerged_pt<400)" + " && " + topMerged_XTight_fail    + " && " + topMerged_nonmatched,
+                                            "SemiLep_MergedXTight_pt200to400_fail_other":                         semilepPreselMerged + " && (BestTopMerged_pt>=200) && (BestTopMerged_pt<400)" + " && " + topMerged_XTight_fail    + " && " + topMerged_other,
+
+                                            "SemiLep_MergedXTight_pt400to600_pass":                               semilepPreselMerged + " && (BestTopMerged_pt>=400) && (BestTopMerged_pt<600)" + " && " + topMerged_XTight_pass,
+                                            "SemiLep_MergedXTight_pt400to600_fail":                               semilepPreselMerged + " && (BestTopMerged_pt>=400) && (BestTopMerged_pt<600)" + " && " + topMerged_XTight_fail,
+                                            "SemiLep_MergedXTight_pt400to600_pass_topmatched":                    semilepPreselMerged + " && (BestTopMerged_pt>=400) && (BestTopMerged_pt<600)" + " && " + topMerged_XTight_pass    + " && " + topMerged_topmatched,
+                                            "SemiLep_MergedXTight_pt400to600_pass_nonmatched":                    semilepPreselMerged + " && (BestTopMerged_pt>=400) && (BestTopMerged_pt<600)" + " && " + topMerged_XTight_pass    + " && " + topMerged_nonmatched,
+                                            "SemiLep_MergedXTight_pt400to600_pass_other":                         semilepPreselMerged + " && (BestTopMerged_pt>=400) && (BestTopMerged_pt<600)" + " && " + topMerged_XTight_pass    + " && " + topMerged_other,
+                                            "SemiLep_MergedXTight_pt400to600_fail_topmatched":                    semilepPreselMerged + " && (BestTopMerged_pt>=400) && (BestTopMerged_pt<600)" + " && " + topMerged_XTight_fail    + " && " + topMerged_topmatched,
+                                            "SemiLep_MergedXTight_pt400to600_fail_nonmatched":                    semilepPreselMerged + " && (BestTopMerged_pt>=400) && (BestTopMerged_pt<600)" + " && " + topMerged_XTight_fail    + " && " + topMerged_nonmatched,
+                                            "SemiLep_MergedXTight_pt400to600_fail_other":                         semilepPreselMerged + " && (BestTopMerged_pt>=400) && (BestTopMerged_pt<600)" + " && " + topMerged_XTight_fail    + " && " + topMerged_other,
+
+                                            "SemiLep_MergedXTight_pt600to1000_pass":                              semilepPreselMerged + " && (BestTopMerged_pt>=600) && (BestTopMerged_pt<1000)" + " && " + topMerged_XTight_pass,
+                                            "SemiLep_MergedXTight_pt600to1000_fail":                              semilepPreselMerged + " && (BestTopMerged_pt>=600) && (BestTopMerged_pt<1000)" + " && " + topMerged_XTight_fail,
+                                            "SemiLep_MergedXTight_pt600to1000_pass_topmatched":                   semilepPreselMerged + " && (BestTopMerged_pt>=600) && (BestTopMerged_pt<1000)" + " && " + topMerged_XTight_pass   + " && " + topMerged_topmatched,
+                                            "SemiLep_MergedXTight_pt600to1000_pass_nonmatched":                   semilepPreselMerged + " && (BestTopMerged_pt>=600) && (BestTopMerged_pt<1000)" + " && " + topMerged_XTight_pass   + " && " + topMerged_nonmatched,
+                                            "SemiLep_MergedXTight_pt600to1000_pass_other":                        semilepPreselMerged + " && (BestTopMerged_pt>=600) && (BestTopMerged_pt<1000)" + " && " + topMerged_XTight_pass   + " && " + topMerged_other,
+                                            "SemiLep_MergedXTight_pt600to1000_fail_topmatched":                   semilepPreselMerged + " && (BestTopMerged_pt>=600) && (BestTopMerged_pt<1000)" + " && " + topMerged_XTight_fail   + " && " + topMerged_topmatched,
+                                            "SemiLep_MergedXTight_pt600to1000_fail_nonmatched":                   semilepPreselMerged + " && (BestTopMerged_pt>=600) && (BestTopMerged_pt<1000)" + " && " + topMerged_XTight_fail   + " && " + topMerged_nonmatched,
+                                            "SemiLep_MergedXTight_pt600to1000_fail_other":                        semilepPreselMerged + " && (BestTopMerged_pt>=600) && (BestTopMerged_pt<1000)" + " && " + topMerged_XTight_fail   + " && " + topMerged_other,
                                         }
 
 

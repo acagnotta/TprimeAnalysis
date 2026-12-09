@@ -1,0 +1,3255 @@
+{
+  "schema_version": 2,
+  "description": null,
+  "corrections": [
+    {
+      "name": "TrotaScaleFactors",
+      "description": null,
+      "version": 1,
+      "inputs": [
+        {
+          "name": "TopCat",
+          "type": "string",
+          "description": "Top category: Resolved, Mixed, Merged"
+        },
+        {
+          "name": "wp_cat",
+          "type": "string",
+          "description": "working point category: Loose, Tight, XTight"
+        },
+        {
+          "name": "TagCat",
+          "type": "string",
+          "description": "Tag category: topmatched, nonmatched, other"
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "description": "insert: pass, fail"
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "description": "insert: value, error"
+        },
+        {
+          "name": "TopCandidate_pt",
+          "type": "real",
+          "description": "Top candidate pt"
+        }
+      ],
+      "output": {
+        "name": "TrotaScaleFactor",
+        "type": "real",
+        "description": "Trota Top tagger scale factor"
+      },
+      "generic_formulas": null,
+      "data": {
+        "nodetype": "category",
+        "input": "TopCat",
+        "content": [
+          {
+            "key": "Resolved",
+            "value": {
+              "nodetype": "category",
+              "input": "wp_cat",
+              "content": [
+                {
+                  "key": "Loose",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.9553858918864395,
+                                        0.9921780485190994,
+                                        0.9970413855077328,
+                                        0.9929587347062662
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.02712652508552027,
+                                        0.011784827621731941,
+                                        0.03097550635032109,
+                                        0.0704095308913239
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        2.039451413394792,
+                                        1.1231327184616258,
+                                        1.0178941625715274,
+                                        1.0053012273554889
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.6320131911829683,
+                                        0.18551609086412235,
+                                        0.18734470064171102,
+                                        0.053009923029089245
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0031770928151966,
+                                        1.0031770928151966,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.029943183764392756,
+                                        0.029943183764392756,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.994143246861073,
+                                        0.994143246861073,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.05519820971636302,
+                                        0.05519820971636302,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                {
+                  "key": "Tight",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.9015924223923183,
+                                        0.9667993933571022,
+                                        1.0013895014188736,
+                                        0.8715251560183499
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.04138309521498307,
+                                        0.015109411951380769,
+                                        0.033758280816727826,
+                                        0.09111399545111232
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.656923794632334,
+                                        1.222892851086919,
+                                        0.9959875238064554,
+                                        1.039564295261744
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.27625453855431314,
+                                        0.10143730035759622,
+                                        0.09748410204713341,
+                                        0.028058886135093525
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0297903674457924,
+                                        1.0297903674457924,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.03852810893063374,
+                                        0.03852810893063374,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.9743936460492697,
+                                        0.9743936460492697,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.033116892435962254,
+                                        0.033116892435962254,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                {
+                  "key": "XTight",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.6676511513141822,
+                                        0.9469005332752923,
+                                        0.9130244080664968,
+                                        0.8458346439669302
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.08128104158708149,
+                                        0.028691626373402335,
+                                        0.020773605323861244,
+                                        0.19064279634609493
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.312372658366988,
+                                        1.0868997123351065,
+                                        1.0678616766733868,
+                                        1.00902680584413
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.07639555586183623,
+                                        0.04695516230325651,
+                                        0.016208359799450678,
+                                        0.011162660356903399
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0958490865918837,
+                                        1.0958490865918837,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.22558850299238775,
+                                        0.22558850299238775,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.9811712503086895,
+                                        0.9811712503086895,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.04431497061799644,
+                                        0.04431497061799644,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                }
+              ],
+              "default": null
+            }
+          },
+          {
+            "key": "Mixed",
+            "value": {
+              "nodetype": "category",
+              "input": "wp_cat",
+              "content": [
+                {
+                  "key": "Loose",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.9726592851272975,
+                                        0.9697165418816899,
+                                        1.0069552472043921,
+                                        1.0069552472043921
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.03408098972419765,
+                                        0.01269567810040767,
+                                        0.014346018192348098,
+                                        0.014346018192348098
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.3356597928826792,
+                                        1.5646080743770758,
+                                        0.7969290730002532,
+                                        0.7969290730002532
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.41840961384233705,
+                                        0.23669959808349583,
+                                        0.41885775263828007,
+                                        0.41885775263828007
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0774001862438616,
+                                        1.0774001862438616,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.019957581867083185,
+                                        0.019957581867083185,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.8618304737333966,
+                                        0.8618304737333966,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.03562691210217252,
+                                        0.03562691210217252,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                {
+                  "key": "Tight",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0153430803848698,
+                                        0.9671234609335488,
+                                        1.0128719021876775,
+                                        1.0128719021876775
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.04825351517548926,
+                                        0.013276628167412374,
+                                        0.02005792468115858,
+                                        0.02005792468115858
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.9329977495385011,
+                                        1.2653350637189225,
+                                        0.8396419856436221,
+                                        0.8396419856436221
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.21072001373492874,
+                                        0.10715102869108248,
+                                        0.2498814026927217,
+                                        0.2498814026927217
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.1349109246759679,
+                                        1.1349109246759679,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.042457125574668964,
+                                        0.042457125574668964,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.8907652233124943,
+                                        0.8907652233124943,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.034376716652721136,
+                                        0.034376716652721136,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                {
+                  "key": "XTight",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0778310142962422,
+                                        0.9571570559587189,
+                                        0.9715186339368669,
+                                        0.9715186339368669
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.12225462293900874,
+                                        0.027547199278805945,
+                                        0.03450259563286695,
+                                        0.03450259563286695
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.955702899495464,
+                                        1.1001897486037189,
+                                        1.1059701068208496,
+                                        1.1059701068208496
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.06958055690833895,
+                                        0.06442010539286898,
+                                        0.1283731874625288,
+                                        0.1283731874625288
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.287221008670296,
+                                        1.287221008670296,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.23606238633079224,
+                                        0.23606238633079224,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.9482691630393063,
+                                        0.9482691630393063,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.042516753479716556,
+                                        0.042516753479716556,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                }
+              ],
+              "default": null
+            }
+          },
+          {
+            "key": "Merged",
+            "value": {
+              "nodetype": "category",
+              "input": "wp_cat",
+              "content": [
+                {
+                  "key": "Loose",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        0.9696896776474908,
+                                        1.0035542707406062,
+                                        1.0035542707406062
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.07987834587619724,
+                                        0.031239556231193066,
+                                        0.031239556231193066
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0346219561789383,
+                                        0.9392339394963735,
+                                        0.9392339394963735
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.09124101546689221,
+                                        0.534091210994058,
+                                        0.534091210994058
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                {
+                  "key": "Tight",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.010662569550076,
+                                        0.9941836249018542,
+                                        0.9941836249018542
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.10234128716304353,
+                                        0.036003756244906815,
+                                        0.036003756244906815
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        0.9945636264008161,
+                                        1.0537895560812673,
+                                        1.0537895560812673
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.05217930528159625,
+                                        0.3329609994185325,
+                                        0.3329609994185325
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                },
+                {
+                  "key": "XTight",
+                  "value": {
+                    "nodetype": "category",
+                    "input": "TagCat",
+                    "content": [
+                      {
+                        "key": "topmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.1809277577331645,
+                                        0.9670142313474582,
+                                        0.9670142313474582
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.055594976590204626,
+                                        0.034695023412667336,
+                                        0.034695023412667336
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        0.9623449809360352,
+                                        1.1367377075106944,
+                                        1.1367377075106944
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.011570529196809386,
+                                        0.14382317457721078,
+                                        0.14382317457721078
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "nonmatched",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      {
+                        "key": "other",
+                        "value": {
+                          "nodetype": "category",
+                          "input": "channel",
+                          "content": [
+                            {
+                              "key": "pass",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            },
+                            {
+                              "key": "fail",
+                              "value": {
+                                "nodetype": "category",
+                                "input": "type",
+                                "content": [
+                                  {
+                                    "key": "value",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        1.0,
+                                        1.0,
+                                        1.0,
+                                        1.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  },
+                                  {
+                                    "key": "error",
+                                    "value": {
+                                      "nodetype": "binning",
+                                      "input": "TopCandidate_pt",
+                                      "edges": [
+                                        0.0,
+                                        200.0,
+                                        400.0,
+                                        600.0,
+                                        1000.0
+                                      ],
+                                      "content": [
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        0.0
+                                      ],
+                                      "flow": "clamp"
+                                    }
+                                  }
+                                ],
+                                "default": null
+                              }
+                            }
+                          ],
+                          "default": null
+                        }
+                      }
+                    ],
+                    "default": null
+                  }
+                }
+              ],
+              "default": null
+            }
+          }
+        ],
+        "default": null
+      }
+    }
+  ],
+  "compound_corrections": null
+}

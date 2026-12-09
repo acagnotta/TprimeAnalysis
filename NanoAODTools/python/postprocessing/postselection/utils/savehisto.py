@@ -54,6 +54,28 @@ def savehisto(d, dict_h, regions_def, var, s_cut, outfile_dict, variations, do_v
                                     outfile.cd()
                                     hup.Write()
                                     hdown.Write()
+                                elif vari=="QCDScale":
+                                    # envelope of the 6 coherent scale variations (all the events with the same weight),
+                                    # bin by bin: up = highest prediction, down = lowest prediction
+                                    hvars = [dict_h[d.label][s.label][reg][v._name][str(k)] for k in dict_h[d.label][s.label][reg][v._name].GetKeys() if str(k).startswith("QCDScale:")]
+                                    for hv in hvars:
+                                        if not v._noUnOvFlowbin:
+                                            merge_UnOvFlow(hv)
+                                    hup = hvars[0].Clone(v._name+"_"+reg+"_QCDScale_up")
+                                    hdown = hvars[0].Clone(v._name+"_"+reg+"_QCDScale_down")
+                                    hup.SetDirectory(0)         # owned by python, not by the output file (no double delete)
+                                    hdown.SetDirectory(0)
+                                    for i in range(hup.GetNbinsX()+2):
+                                        hmax = max(hvars, key=lambda hv: hv.GetBinContent(i))
+                                        hmin = min(hvars, key=lambda hv: hv.GetBinContent(i))
+                                        hup.SetBinContent(i, hmax.GetBinContent(i))
+                                        hup.SetBinError(i, hmax.GetBinError(i))
+                                        hdown.SetBinContent(i, hmin.GetBinContent(i))
+                                        hdown.SetBinError(i, hmin.GetBinError(i))
+                                    for h1 in (hup, hdown):
+                                        h1.Scale(s.sigma*10**3/ntot_events[d.label][s.label])
+                                        outfile.cd()
+                                        h1.Write()
                                 else:
                                     for var_type in ['up', 'down']:
                                         if f"{vari}:{var_type}" not in dict_h[d.label][s.label][reg][v._name].GetKeys():

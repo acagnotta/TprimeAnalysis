@@ -18,15 +18,16 @@ else:
     sys.exit(1)
 
 
-usage                   = "python3 collectHistograms.py --era <era> --TopCategory <TopCategory> --wp_cat <wp_cat> --categories_to_fit <cat1,cat2> [--symmetrize <syst1,syst2>] [--positive] [--saveWithUncertainties]"
+usage                   = "python3 collectHistograms.py --era <era> --TopCategory <TopCategory> --wp_cat <wp_cat> --categories_to_fit <cat1,cat2> [--symmetrize <syst1,syst2>] [--positive] [--noSaveWithUncertainties] [--numToysForShapes <n>]"
 parser                  = optparse.OptionParser(usage)
 parser.add_option(      "--era",                    dest="era",                         type=str,     default="2023",                                   help="Please enter the era, e.g. 2022, 2022EE, etc.")
 parser.add_option(      '--TopCategory',            dest='TopCategory',                 type=str,     default="Mixed",                                  help='Top category for the histograms: Resolved, Mixed or Merged')
-parser.add_option(      "--wp_cat",                 dest="wp_cat",                      type=str,     default="Tight",                                  help="Working point category to consider among: Loose, LooseButNotTight, Tight")
+parser.add_option(      "--wp_cat",                 dest="wp_cat",                      type=str,     default="Tight",                                  help="Working point category to consider among: Loose, Tight, XTight")
 parser.add_option(      "--categories_to_fit",      dest="categories_to_fit",           type=str,     default="topmatched,nonmatched",                  help="Comma separated categories whose SF is fitted, among: topmatched, nonmatched, other. The others are fixed to 1")
 parser.add_option(      "--symmetrize",             dest="symmetrize",                  type=str,     default="",                                       help="Comma separated systematics to symmetrize, e.g. jesTotal,jer (writes <ev_cat>_symmetrized.root)")
-parser.add_option(      "--positive",               dest="positive",                    action="store_true", default=False,                     help="Fix zero/negative bin contents of the MC histograms (writes <ev_cat>_zerosFixed.root, used in the datacards)")
-parser.add_option(      "--saveWithUncertainties",  dest="saveWithUncertainties",       action="store_true", default=False,                     help="Run FitDiagnostics with --saveWithUncertainties: pre/post-fit uncertainties on norm_*/shapes_* (postfit band of plot_TopSF_stacks.py, not used by extract_ScaleFactors.py); with combine v11 ~15 min per bin instead of ~10 s")
+parser.add_option(      "--positive",               dest="positive",                    action="store_true", default=False,                     help="Fix zero/negative bin contents of the MC histograms (writes <ev_cat>_zerosFixed.root, used in the datacards); to be used for the fits, the histograms are otherwise written as they are")
+parser.add_option(      "--noSaveWithUncertainties",dest="saveWithUncertainties",       action="store_false", default=True,                     help="Run FitDiagnostics without --saveWithUncertainties (by default it is used: pre/post-fit uncertainties on norm_*/shapes_*, postfit band of plot_TopSF_stacks.py, not used by extract_ScaleFactors.py)")
+parser.add_option(      "--numToysForShapes",       dest="numToysForShapes",            type=int,     default=20,                                       help="Toys of FitDiagnostics --saveWithUncertainties for the shape uncertainties (combine default 200: ~15-30 min per bin with combine v11; 20: ~2 min)")
 (opt, args)             = parser.parse_args()
 era                     = opt.era
 TopCategory             = opt.TopCategory
@@ -36,6 +37,7 @@ categories_to_fit       = opt.categories_to_fit.split(",")                      
 symmetrize              = opt.symmetrize
 positive                = opt.positive
 saveWithUncertainties   = opt.saveWithUncertainties
+numToysForShapes        = opt.numToysForShapes
 if not set(categories_to_fit) <= set(categories_to_plot):
     print(f"Unknown categories to fit: {sorted(set(categories_to_fit) - set(categories_to_plot))}, choose among {categories_to_plot}, exiting")
     sys.exit(1)
@@ -55,6 +57,8 @@ if not os.path.exists(workspaceSubFolder):
 
 lumi_unc_dict       = {"2022": 1.014, "2022EE": 1.014, "2023": 1.013, "2023postBPix": 1.013, "2024": 1.016} # https://twiki.cern.ch/twiki/bin/viewauth/CMS/LumiRecommendationsRun3
 event_categories    = ["pt0to200","pt200to400","pt400to600","pt600to1000","pt0to400","pt400to1000"]
+if TopCategory == "Merged":
+    event_categories.remove("pt0to200")     # Merged probe among the GoodFatJet (pt>200): pt0to200 is empty, no fit (SF = 1 +- 0 in TopSF-corrections/TrotaSF_binning.yaml)
 uncertainties       = {
                         "lumi":         [lumi_unc_dict[era],"lnN"],
                         "otherSyst":    [1.5,"lnN"],
@@ -112,7 +116,7 @@ for dataset_to_run in datasets:
     if hasattr(sample_dict[dataset_to_run], "components"):
         components.extend([c.label for c in sample_dict[dataset_to_run].components])
     else:
-        components.extend(sample_dict[dataset_to_run].label)
+        components.extend([sample_dict[dataset_to_run].label])
 
 
 
@@ -157,7 +161,7 @@ for tag_cat in tag_categories:
         if hasattr(sample_dict[dataset_in_cat], "components"):
             components_in_cat.extend([c.label for c in sample_dict[dataset_in_cat].components])
         else:
-            components_in_cat.extend(sample_dict[dataset_in_cat].label)
+            components_in_cat.extend([sample_dict[dataset_in_cat].label])
     print(f"Tag category:   {tag_cat}")
     print(f"  Processes:    {processes_in_cat}")
     print(f"  Datasets:     {datasets_in_cat}")
@@ -301,21 +305,11 @@ for ev_cat, outFile in outFile_dict.items():
     outFile.cd()
     for histoname_out in outputHistograms_dict:
         if ev_cat in histoname_out:
-            if ("nominal" in histoname_out) and (outputCount_dict[histoname_out] <= 0):
-                print(f"Warning: nominal histogram '{histoname_out}' has non-positive integral {outputCount_dict[histoname_out]:.1f} --> forcing to 0")
-                outputHistograms_dict[histoname_out].Reset()
-                outputHistograms_dict[histoname_out].SetBinContent(1, 1e-10) # set a very small content to avoid issues with zero yields in datacards
-                histo = outputHistograms_dict[histoname_out].Clone(histoname_out)
-            
-            elif (outputCount_dict[histoname_out] <= 0) and not ("data" in histoname_out or "nominal" in histoname_out):
-                print(f"Warning: histogram '{histoname_out}' has non-positive integral {outputCount_dict[histoname_out]:.1f} --> substituting with nominal histogram")
-                for unc,unc_tag in uncertainties_tags.items():
-                    if histoname_out.endswith(f"_{unc_tag}"):
-                        unc_tag_to_replace = unc_tag
-                        break
-                histo = outputHistograms_dict[histoname_out.replace(unc_tag_to_replace, "nominal")].Clone(histoname_out)
-            else:
-                histo = outputHistograms_dict[histoname_out].Clone(histoname_out)
+            # histograms written as they are (as in CollectHistos.py of TprimeStats): bins <= 0 are fixed bin by bin,
+            # for the nominal and the variations in the same way, by makePositiveHistos.py (--positive)
+            if (outputCount_dict[histoname_out] <= 0) and ("data" not in histoname_out):
+                print(f"Warning: histogram '{histoname_out}' has non-positive integral {outputCount_dict[histoname_out]:.1f} (bins fixed only with --positive)")
+            histo = outputHistograms_dict[histoname_out].Clone(histoname_out)
             histo.Write()
     outFile.Close()
 
@@ -429,7 +423,7 @@ with open(f"{workspaceSubFolder}/fit_procedure.sh", 'w') as fit_script_file:
                                 f"    --name _{ev_cat}\n"
                                 )
     fit_script_file.write("echo '[2/3] Running FitDiagnostics'\n")
-    save_unc_opts = "    --saveWithUncertainties \\\n" if saveWithUncertainties else ""   # uncertainties on norm_*/shapes_* (postfit band of plot_TopSF_stacks.py)
+    save_unc_opts = f"    --saveWithUncertainties --numToysForShapes {numToysForShapes} \\\n" if saveWithUncertainties else ""   # uncertainties on norm_*/shapes_* (postfit band of plot_TopSF_stacks.py)
     for ev_cat in event_categories:
         fit_script_file.write(
                                 f"combine -M FitDiagnostics workspace_{ev_cat}.root \\\n"
