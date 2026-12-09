@@ -35,8 +35,14 @@ source /cvmfs/sft.cern.ch/lcg/views/setupViews.sh LCG_107 x86_64-el9-gcc13-opt
 python3 -m venv /afs/cern.ch/user/{u}/{username}/myvenv_lcg107
 source /afs/cern.ch/user/{u}/{username}/myvenv_lcg107/bin/activate
 python3 -m pip install --upgrade pip
-python3 -m pip install git+https://gitlab.cern.ch/cms-analysis/general/CMSJMECalculators.git@a6075cbb8022120084e7ee03e63ff20a6e3c3fd1    # 0.4.1.dev33: CMSJMECalculators_module.py does not work with >= 0.4.2 (2 more MET arguments)
-python3 -m pip install tf-keras             # [only if needed]
+# CMSJMECalculators is compiled against the correctionlib of the pip build environment, which is not pinned: pin it to the
+# LCG_107 one (2.6.4), otherwise the build uses the latest correctionlib (int64 ABI) and the MET calculator crashes at runtime with
+# "libCMSJMECalculators.so: undefined symbol: ...CompoundCorrection::evaluate...". --no-cache-dir: do not reuse a wheel built before
+echo "correctionlib==2.6.4" > /tmp/constraints_lcg107_$USER.txt
+PIP_CONSTRAINT=/tmp/constraints_lcg107_$USER.txt python3 -m pip install --no-cache-dir git+https://gitlab.cern.ch/cms-analysis/general/CMSJMECalculators.git@a6075cbb8022120084e7ee03e63ff20a6e3c3fd1    # 0.4.1.dev33: CMSJMECalculators_module.py does not work with >= 0.4.2 (2 more MET arguments)
+# check: must print "variant<int", not "variant<long"
+nm -DC $VIRTUAL_ENV/lib/python3.11/site-packages/CMSJMECalculators/lib/libCMSJMECalculators.so | grep -o 'CompoundCorrection::evaluate(std::vector<std::variant<[a-z]*' | sort -u
+# tf-keras: NOT needed with LCG_107 (it already provides tensorflow 2.18 and tf_keras); pip would download a full tensorflow (~2 GB)
 python3 -m pip install "cmsstyle==0.4.3"    # [for plotting]
 
 
@@ -104,8 +110,13 @@ source standalone/env_standalone.sh
 ### Step 1: Skimming
 ```bash
 cd condor/
-python3 postproc_submitter.py -d *dataset_name* --syst (to include jes and jer calc) --s (submit jobs) --r (resubmit failed jobs) --status (running jobs report) --tier bari ("bari" and "pisa" are the only ones supported)
+python3 postproc_submitter.py -d *dataset_name* --syst (to include jes and jer calc) --s (submit jobs) --r (resubmit failed jobs) --status (running jobs report) --tier bari ("bari", "pisa" and "legnaro" are supported)
 ```
+- `--syst`: CMSJMECalculators with all the JES/JER variations and top candidates in 39 JES/JER scenarios (needed by `postSelector.py --syst`); slow (~1 s/event) and heavy (4-7 GB per job).
+- `--nominal`: CMSJMECalculators writing only the `*_nominal` branches and top candidates with the nominal scenario only (same nominal as `--syst`): enough for `postSelector.py` without `--syst` (e.g. yield/efficiency checks), ~20 times faster and ~1.5-2 GB per job. Without `--syst` or `--nominal` the `*_nominal` branches needed by `postSelector.py` are not produced.
+- One condor cluster per sample (`batch_name` = sample, one job per file, `JobTag` = `<sample>_file<i>`): `tmp/<sample>/condor.sub`, with the file indices in `tmp/<sample>/condor_jobs.txt`. `--memory` sets `request_memory` in MB (default 9000 = 3 cores with `--syst`, 3000 = 1 core otherwise: lxplus gives 3 GB per core and rounds a larger request up to a multiple of 3000 MB with as many cores, e.g. 4000 MB -> 2 cores and 6000 MB); jobs held for memory are released automatically at most 2 times.
+- `-r` resubmits the failed jobs (output missing or < 1000 bytes on the tier, not in the queue) and the held ones (removed from the queue) as ONE new cluster (`tmp/<sample>/condor_resubmit.sub`), with the settings of the submission; `-r --memory 10000` raises the memory. `--status`, `-r` need the same `--tier` as the submission.
+
 When jobs are successfull ended, you need to include the file to the dict_file.json with
 
 ```bash
@@ -358,6 +369,17 @@ cd TprimeAnalysis/NanoAODTools/python/postprocessing/postselection/
 python3 jobChecker.py -d *plots_folder* --year *era*
 ```
 where *plots_folder* is the folder where all the output histograms are stored and *era* can be something like `2022`, `2022EE`, etc.
+
+#### Minor backgrounds 2024
+ttZ, ttW, ttH, single top t/s-channel, WW, WZ, ZZ, tWZ, tZq and tttt for 2024 are defined in `samples/samples_minorBkg_2024.py` and added to `sample_dict` in `samples.py`, as the signals: one aggregate per process (`TTZ_2024`, `TTW_2024`, `TTH_2024`, `ST_tchannel_2024`, `ST_schannel_2024`, `WW_2024`, `WZ_2024`, `ZZ_2024`, `tWZ_2024`) plus the single samples `tZq_2024` and `TTTT_2024`. They go through Step 1 and Step 2 as the other samples (e.g. `python3 postproc_submitter.py -d TTZ_2024 --nominal -s --tier legnaro` for a yield/efficiency check, `--syst` instead of `--nominal` for the full systematics, then `python3 getoutputs.py -d TTZ_2024 -o dict_samples_2024.json --tier legnaro`). The cross sections come from FLAF (`config/crossSections13p6TeV.yaml`); the ones marked `FIXME` are not in FLAF and must be checked against XSDB.
+
+#### Expected yields and efficiencies
+`plotting/yields.py` prints, for every region, the expected MC events, their MC statistical error, the effective number of MC events and the weighted selection efficiency of every dataset (and of its components with `--components`), from the histograms of Step 2:
+```bash
+cd TprimeAnalysis/NanoAODTools/python/postprocessing/plotting/
+python3 yields.py --era 2024 --folder *outpath*/noTrotaSF/plots/ --lumi 109.82 --regions SR,SRTop,AH,SL --components --csv yields_2024.csv
+```
+Without `--folder`, `--lumi` and `--datasets` it uses `folder_dict`, `lumi_dict` and `datasets_to_plot` of `config.yaml` (for 2024 plus the minor backgrounds); `--regions all` uses all the regions of `variables.py`.
 
 ### Step 3: Statistical Analysis
 For the statistical analysis, please refer to the [TprimeStats repository](https://github.com/acagnotta/TprimeStats).
