@@ -4,7 +4,7 @@ import sys
 import time
 from PhysicsTools.NanoAODTools.postprocessing.samples.samples import *
 from PhysicsTools.NanoAODTools.postprocessing.get_file_fromdas import *
-from checkjobs import get_file_sizes, find_folder, check_status_submission
+from checkjobs import get_file_sizes, find_folder, check_status_submission, write_jobs_list
 from config import models # import machine learning models dictionary from config.py
 
 usage = 'python3 postproc_submitter.py -d dataset_name'
@@ -12,6 +12,8 @@ parser = optparse.OptionParser(usage)
 parser.add_option('-d', '--dat', dest='dat', type=str, default = '', help='Please enter a dataset name')
 parser.add_option('--tier', dest='tier', type=str, default = 'pisa', help='Please enter location where to write the output file (tier pisa or bari)')
 parser.add_option('--syst', dest='syst', action='store_true', default=False, help='calculate jerc')
+parser.add_option('--nominal', dest='nominal', action='store_true', default=False, help='JME nominal only (lighter and faster than --syst): CMSJMECalculators writes only the *_nominal branches and the top candidates have only the nominal scenario, enough for postSelector.py without --syst')
+parser.add_option('--memory', dest='memory', type=int, default=0, help='request_memory of the condor jobs in MB (submission default: 9000 = 3 cores with --syst, 3000 = 1 core otherwise; lxplus gives 3 GB per core; resubmission default: the value of the submission)')
 parser.add_option('--dryrun', dest='debug', action='store_true', default=False, help='dryrun')
 # parser.add_option('-w', '--write', dest='write', type=str, default = 'tier', help='Please enter location where to write the output file (eos or tier)')
 parser.add_option('-s', '--submit', dest='submit', action='store_true', default=False, help='submit jobs')
@@ -24,6 +26,13 @@ submit = opt.submit
 resubmit = opt.resubmit
 status = opt.status
 calculate_systematics = opt.syst
+only_nominal = opt.nominal
+if calculate_systematics and only_nominal:
+    print("Please choose either --syst or --nominal")
+    exit()
+use_jme = calculate_systematics or only_nominal     # CMSJMECalculators + *_syst top modules (all the variations with --syst, nominal only with --nominal)
+# lxplus batch: 3 GB per core, a larger request_memory is rounded up to a multiple of 3000 MB with as many cores (4000 MB -> 2 cores, 6000 MB)
+request_memory = opt.memory if opt.memory > 0 else (9000 if calculate_systematics else 3000)
 where_to_write = opt.tier
 delete_files = opt.delete_files
 
@@ -58,10 +67,24 @@ remote_folder_name = "Run3Analysis_Tprime"
 print("\033[92m\n\n######################## POSTPROC SUBMITTER ########################\033[0m")
 print("Launching crab script for dataset: ", opt.dat)
 
+def davix_mkdir(url):
+    # creates a folder on the tier (not the missing parents): returns "created", "exists" (HTTP 405 "File Exist": the folder is
+    # already there, fine) or the davix error. 2>&1: davix writes the errors on stderr
+    res = os.popen("davix-mkdir {} -E /tmp/x509up_u{} --capath /cvmfs/cms.cern.ch/grid/etc/grid-security/certificates/ 2>&1".format(url, str(uid))).read()
+    if "Error:" not in res:
+        return "created"
+    if "HTTP 405" in res or "File Exist" in res:
+        return "exists"
+    return res.strip()
+
 if submit:
     print("\nRemote folder name (tier): ", remote_folder_name)
-    if not debug: os.popen("davix-mkdir {}/store/user/{}/{}/ -E /tmp/x509up_u{} --capath /cvmfs/cms.cern.ch/grid/etc/grid-security/certificates/".format(redirector, username, remote_folder_name, str(uid)))
-    print("          {}/store/user/{}/{} CREATED".format(redirector, username, remote_folder_name))
+    if not debug:
+        res0 = davix_mkdir("{}/store/user/{}/{}/".format(redirector, username, remote_folder_name))
+        if res0 in ["created", "exists"]:
+            print("          {}/store/user/{}/{} {}".format(redirector, username, remote_folder_name, "CREATED" if res0 == "created" else "already exists"))
+        else:
+            print("\033[91mERROR: {}/store/user/{}/{} NOT CREATED (does /store/user/{}/ exist on the tier?): {}\033[0m".format(redirector, username, remote_folder_name, username, res0))
 
 def write_crab_script(sample, file, modules, run_folder, calculate_systematics, year, debug):
     f = open(run_folder+"/crab_script.py", "w")
@@ -141,8 +164,13 @@ def write_crab_script(sample, file, modules, run_folder, calculate_systematics, 
     f.write("print('DONE')\n")
     f.close()
 
-def sub_writer(run_folder, log_folder, label, sample_label):
-    f = open(run_folder+"/condor.sub", "w")
+def sub_writer(sample_run_folder, log_folder, sample_label, njobs, memory):
+    # ONE condor cluster per sample: one job (proc) per file, the job of the file i runs <sample_run_folder>/file<i>/runner.sh.
+    # The file indices are in <sample_run_folder>/condor_jobs.txt (queue ... from); JobTag (<sample>_file<i>, used by --status and -r)
+    # and the out/err/log file names are per file, as with one cluster per file.
+    # -r resubmits the failed files with a copy of this condor.sub (only the queue list, and request_memory with --memory, change)
+    jobs_file = write_jobs_list(sample_run_folder, "condor", range(njobs))
+    f = open(sample_run_folder+"/condor.sub", "w")
     f.write("Proxy_filename          = x509up\n")
     f.write("Proxy_path              = /afs/cern.ch/user/" + inituser + "/" + username + "/private/$(Proxy_filename)\n")
     f.write("universe                = vanilla\n")
@@ -153,15 +181,18 @@ def sub_writer(run_folder, log_folder, label, sample_label):
     f.write("transfer_input_files    = $(Proxy_path)\n")
     #f.write("transfer_output_remaps  = \""+outname+"_Skim.root=root://eosuser.cern.ch///eos/user/"+inituser + "/" + username+"/DarkMatter/topcandidate_file/"+dat_name+"_Skim.root\"\n")
     f.write("+JobFlavour             = \"nextweek\"\n") # options are espresso = 20 minutes, microcentury = 1 hour, longlunch = 2 hours, workday = 8 hours, tomorrow = 1 day, testmatch = 3 days, nextweek     = 1 week
-    f.write('+JobTag                 = "'+label+'"\n')
-    f.write("request_cpus            = 2\n") # CERN schedd removes jobs with DiskUsage > 37.5 GB * RequestCpus (heavy QCD files reach ~46 GB); memory becomes 2*3000 MB
-    f.write("executable              = "+run_folder+"/runner.sh\n")
+    f.write("batch_name              = "+sample_label+"\n")
+    f.write('+JobTag                 = "'+sample_label+'_file$(fileidx)"\n')
+    f.write("request_memory          = "+str(memory)+"\n")
+    # held for memory (HoldReasonCode 34, over the cgroup limit): released automatically, at most 2 times
+    f.write("periodic_release        = (HoldReasonCode == 34) && (NumJobStarts < 3)\n")
+    f.write("executable              = "+sample_run_folder+"/file$(fileidx)/runner.sh\n")
     f.write("arguments               = $(Proxy_path)\n")
     #f.write("input                   = input.txt\n")
-    f.write("output                  = "+log_folder+"/output/"+ label+".out\n")
-    f.write("error                   = "+log_folder+"/error/"+ label+".err\n")
-    f.write("log                     = "+log_folder+"/log/"+ label+".log\n")
-    f.write("queue\n")
+    f.write("output                  = "+log_folder+"/output/"+sample_label+"_file$(fileidx).out\n")
+    f.write("error                   = "+log_folder+"/error/"+sample_label+"_file$(fileidx).err\n")
+    f.write("log                     = "+log_folder+"/log/"+sample_label+"_file$(fileidx).log\n")
+    f.write("queue fileidx from "+jobs_file+"\n")
     f.close()
 
 def runner_writer(folder, i, remote_folder_name, sample_folder, launchtime, outfolder):
@@ -224,22 +255,15 @@ if submit:
 
         sample_folder = sample.label
         if not debug: 
-            command1 = os.popen("davix-mkdir {}/store/user/{}/{}/{}/ -E /tmp/x509up_u{} --capath /cvmfs/cms.cern.ch/grid/etc/grid-security/certificates/".format(redirector, username, remote_folder_name, sample_folder, str(uid)))
-            res1 = command1.read()
-            if "Error:" in res1:
-                print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! CREATE THIS FOLDER MANUALLY !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!") 
-                print("Folder : {}/store/user/{}/{}/{}/   NOT CREATED".format(redirector, username, remote_folder_name, sample_folder))
-                print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!") 
-            else:
-                print("Folder : {}/store/user/{}/{}/{}/ created".format(redirector, username, remote_folder_name, sample_folder))
-            command2 = os.popen("davix-mkdir {}/store/user/{}/{}/{}/{}/ -E /tmp/x509up_u{} --capath /cvmfs/cms.cern.ch/grid/etc/grid-security/certificates/".format(redirector, username, remote_folder_name, sample_folder, launchtime, str(uid)))
-            res2 = command2.read()
-            if "Error:" in res2:
-                print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! CREATE THIS FOLDER MANUALLY !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!") 
-                print("Folder : {}/store/user/{}/{}/{}/{}   NOT CREATED".format(redirector, username, remote_folder_name, sample_folder, launchtime))
-                print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-            else:
-                print("Folder : {}/store/user/{}/{}/{}/{} created".format(redirector, username, remote_folder_name, sample_folder, launchtime))
+            # <sample>/ (already there if the sample was submitted before: fine) and <sample>/<launchtime>/, where the jobs write
+            for folder in [sample_folder, sample_folder+"/"+launchtime]:
+                res = davix_mkdir("{}/store/user/{}/{}/{}/".format(redirector, username, remote_folder_name, folder))
+                if res in ["created", "exists"]:
+                    print("Folder : {}/store/user/{}/{}/{}/ {}".format(redirector, username, remote_folder_name, folder, "created" if res == "created" else "already exists"))
+                else:
+                    print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! CREATE THIS FOLDER MANUALLY !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+                    print("Folder : {}/store/user/{}/{}/{}/   NOT CREATED: {}".format(redirector, username, remote_folder_name, folder, res))
+                    print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
 
         outfolder_tmp = "/tmp/"+username+"/"
         outfolder_crabscript = outfolder_tmp+sample.label+"/"
@@ -266,21 +290,28 @@ if submit:
                 modules_list.append(f'PUreweight(year={sample.year},EE={sample.EE})')
                 if sample.year not in [2024]:
                     modules_list.append(f'BTagSF(year={sample.year},EE={sample.EE})')
-                if calculate_systematics:
+                if use_jme:
                     # for each object (MET: isT1SmearedMET=True, jet smearing propagated to the Type-1 MET): calculator with split JER (nominal, JES, jer0...jer5) + calculator with splitJER=False writing only the unsplit jerup/jerdown (same seed -> same nominal)
-                    modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod=".",jetType="AK4PFPuppi",forMET=False,doJer=True,splitJER=True),jetType="AK4PFPuppi",isMC={isMC},forMET=False,PuppiMET=False,addHEM2018Issue=False,NanoAODv={nanoaod_version})')
-                    modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod=".",jetType="AK4PFPuppi",forMET=False,doJer=True,splitJER=False),jetType="AK4PFPuppi",isMC={isMC},forMET=False,PuppiMET=False,addHEM2018Issue=False,NanoAODv={nanoaod_version},onlyVariations=["jerup","jerdown"])')
-                    modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod=".",jetType="AK8PFPuppi",forMET=False,doJer=True,splitJER=True),jetType="AK8PFPuppi",isMC={isMC},forMET=False,PuppiMET=False,addHEM2018Issue=False,NanoAODv={nanoaod_version})')
-                    modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod=".",jetType="AK8PFPuppi",forMET=False,doJer=True,splitJER=False),jetType="AK8PFPuppi",isMC={isMC},forMET=False,PuppiMET=False,addHEM2018Issue=False,NanoAODv={nanoaod_version},onlyVariations=["jerup","jerdown"])')
-                    modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod=".",jetType="AK4PFPuppi",forMET=True,doJer=True,splitJER=True,isT1SmearedMET=True),jetType="AK4PFPuppi",isMC={isMC},forMET=True,PuppiMET=True,addHEM2018Issue=False,NanoAODv={nanoaod_version})')
-                    modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod=".",jetType="AK4PFPuppi",forMET=True,doJer=True,splitJER=False,isT1SmearedMET=True),jetType="AK4PFPuppi",isMC={isMC},forMET=True,PuppiMET=True,addHEM2018Issue=False,NanoAODv={nanoaod_version},onlyVariations=["jerup","jerdown"])')
-                # JES/JER scenarios of the top candidates (only with --syst: *_syst modules + CMSJMECalculators branches);
+                    # --nominal: only the first calculator of each object, writing only the nominal (same nominal as with --syst)
+                    onlyNom = ',onlyVariations=["nominal"]' if only_nominal else ''
+                    modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod=".",jetType="AK4PFPuppi",forMET=False,doJer=True,splitJER=True),jetType="AK4PFPuppi",isMC={isMC},forMET=False,PuppiMET=False,addHEM2018Issue=False,NanoAODv={nanoaod_version}{onlyNom})')
+                    if calculate_systematics:
+                        modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod=".",jetType="AK4PFPuppi",forMET=False,doJer=True,splitJER=False),jetType="AK4PFPuppi",isMC={isMC},forMET=False,PuppiMET=False,addHEM2018Issue=False,NanoAODv={nanoaod_version},onlyVariations=["jerup","jerdown"])')
+                    modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod=".",jetType="AK8PFPuppi",forMET=False,doJer=True,splitJER=True),jetType="AK8PFPuppi",isMC={isMC},forMET=False,PuppiMET=False,addHEM2018Issue=False,NanoAODv={nanoaod_version}{onlyNom})')
+                    if calculate_systematics:
+                        modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod=".",jetType="AK8PFPuppi",forMET=False,doJer=True,splitJER=False),jetType="AK8PFPuppi",isMC={isMC},forMET=False,PuppiMET=False,addHEM2018Issue=False,NanoAODv={nanoaod_version},onlyVariations=["jerup","jerdown"])')
+                    modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod=".",jetType="AK4PFPuppi",forMET=True,doJer=True,splitJER=True,isT1SmearedMET=True),jetType="AK4PFPuppi",isMC={isMC},forMET=True,PuppiMET=True,addHEM2018Issue=False,NanoAODv={nanoaod_version}{onlyNom})')
+                    if calculate_systematics:
+                        modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod=".",jetType="AK4PFPuppi",forMET=True,doJer=True,splitJER=False,isT1SmearedMET=True),jetType="AK4PFPuppi",isMC={isMC},forMET=True,PuppiMET=True,addHEM2018Issue=False,NanoAODv={nanoaod_version},onlyVariations=["jerup","jerdown"])')
+                # JES/JER scenarios of the top candidates (with --syst/--nominal: *_syst modules + CMSJMECalculators branches);
                 # top_scenarios is defined in CMSJMECalculatorsHelper, imported by crab_script.py
                 if calculate_systematics:
                     eraTag = str(sample.year)
                     if sample.year == 2022 and sample.EE: eraTag += "EE"
                     if sample.year == 2023 and sample.EE: eraTag += "BPix"
                     topScenarios = f',scenarios=top_scenarios("{eraTag}")'
+                elif only_nominal:
+                    topScenarios = ',scenarios=["nominal"]'
                 else:
                     topScenarios = ''
                 modules_list.append(f'GenPart_MomFirstCp(flavour="-5,-4,-3,-2,-1,1,2,3,4,5,6,-6,24,-24")')
@@ -301,7 +332,7 @@ if submit:
                 modules_list.append(f'MET_Filter(year={sample.year})')
                 modules_list.append(f'JetVetoMaps_run3(year={sample.year},EE={sample.EE})')
                 modules_list.append(f'preselection()')
-                if calculate_systematics:
+                if use_jme:     # data: only the nominal (JEC) in any case
                     modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod="{sample.runP}",jetType="AK4PFPuppi",forMET=False,doJer=True),jetType="AK4PFPuppi",isMC={isMC},forMET=False,PuppiMET=False,addHEM2018Issue=False,NanoAODv={nanoaod_version})')
                     modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod="{sample.runP}",jetType="AK8PFPuppi",forMET=False,doJer=True),jetType="AK8PFPuppi",isMC={isMC},forMET=False,PuppiMET=False,addHEM2018Issue=False,NanoAODv={nanoaod_version})')
                     modules_list.append(f'CMSJMECalculators(configcreate(isMC={isMC},year={sample.year},EE={sample.EE},runPeriod="{sample.runP}",jetType="AK4PFPuppi",forMET=True,doJer=True),jetType="AK4PFPuppi",isMC={isMC},forMET=True,PuppiMET=True,addHEM2018Issue=False,NanoAODv={nanoaod_version})')
@@ -312,24 +343,32 @@ if submit:
         if sample.year in [2022,2023,2024]:
             modules = ", ".join(modules_list)
         files = get_files_string(sample)
-        if debug: files = files[:1] 
+        if debug: files = files[:1]
         print(len(files))
+        if len(files) == 0:
+            print(f"\033[91mERROR: no files found on DAS for {sample.label} ({sample.dataset}): dasgoclient in the PATH? valid proxy? -> not submitted\033[0m\n")
+            continue
 
         for i, f in enumerate(files):
-            print("....submitting file", i, end='\r')
+            print("....preparing file", i, end='\r')
             outfolder_crabscript_i = outfolder_tmp+sample.label+"/file"+str(i)+"/"
             running_subfolder_file = running_subfolder + "/file" + str(i)
             if not os.path.exists(running_subfolder_file):
                 os.makedirs(running_subfolder_file)
-            write_crab_script(sample, f, modules, running_subfolder_file, calculate_systematics, sample.year, debug)
+            write_crab_script(sample, f, modules, running_subfolder_file, use_jme, sample.year, debug)
             runner_writer(running_subfolder_file, i, remote_folder_name, sample_folder, launchtime, outfolder_crabscript_i)
-            sub_writer(running_subfolder_file, running_subfolder+"/condor", sample.label+"_file"+str(i), sample.label)
-            if not debug :
-                out = os.popen("condor_submit " + running_subfolder_file + "/condor.sub")
-                with open(running_subfolder+"/jobsId.txt", "a") as file:
-                    file.write("\n file "+str(i)+"\n"+ out.read())
+            if os.path.exists(running_subfolder_file+"/condor.sub"):     # per-file condor.sub of a submission before the grouping: not used anymore
+                os.remove(running_subfolder_file+"/condor.sub")
+        # one condor cluster for all the files of the sample
+        sub_writer(running_subfolder, running_subfolder+"/condor", sample.label, len(files), request_memory)
+        print(f"condor.sub: {running_subfolder}/condor.sub ({len(files)} jobs, request_memory {request_memory} MB)")
+        if not debug:
+            out = os.popen("condor_submit " + running_subfolder + "/condor.sub 2>&1").read()
+            print(out.strip())
+            with open(running_subfolder+"/jobsId.txt", "a") as file:
+                file.write(f"\n{launchtime} submission: files 0-{len(files)-1}\n" + out)
         print("##########################################################################")
-        print("\033[92mSUBMITTED\033[0m", sample.label)
+        print("\033[92mSUBMITTED\033[0m" if not debug else "\033[93mDRYRUN (not submitted)\033[0m", sample.label)
         print("##########################################################################\n")
 
 
@@ -365,4 +404,4 @@ if resubmit:
                 if n>jobs_total: jobs_total = n
         jobs_total += 1
         print(f"Total number of jobs:               {jobs_total}")
-        check_status_submission(sample.label,username, uid, remote_folder_name, redirector,jobs_total, resubmit = True)
+        check_status_submission(sample.label,username, uid, remote_folder_name, redirector,jobs_total, resubmit = True, memory = opt.memory)

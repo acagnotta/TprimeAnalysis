@@ -29,8 +29,9 @@ def matching(genpart, gen, jet, sgn_top, dR = 0.4):
             match   = True
     # Matching di un u/c proveniente da una W proveniente dal top con un jet/fatjet      
     elif (gen.pdgId%2 == 0 and gen.pdgId/abs(gen.pdgId) == sgn_u and gen.genPartIdxMother_prompt > -1 and genpart[gen.genPartIdxMother_prompt].pdgId == w):
-        # La W deve provenire da un top 
-        if (genpart[genpart[gen.genPartIdxMother_prompt].genPartIdxMother_prompt].pdgId == sgn_top*6):
+        # La W deve provenire da un top (madre della W = -1 se la W non viene da un decadimento, es. la W irradiata in ttW: no match)
+        idx_W_mother = genpart[gen.genPartIdxMother_prompt].genPartIdxMother_prompt
+        if (idx_W_mother > -1 and genpart[idx_W_mother].pdgId == sgn_top*6):
             #print('u quark cand', gen.pdgId)
             j, dr = closest_(gen, jet)
             if dr < dR:
@@ -39,8 +40,9 @@ def matching(genpart, gen, jet, sgn_top, dR = 0.4):
                 match   = True
     # Matching di un d/s proveniente da una W proveniente dal top con un jet/fatjet            
     elif (gen.pdgId%2 != 0 and gen.pdgId/abs(gen.pdgId) == sgn_d and gen.genPartIdxMother_prompt > -1 and genpart[gen.genPartIdxMother_prompt].pdgId == w):
-        # La W deve provenire da un to
-        if (genpart[genpart[gen.genPartIdxMother_prompt].genPartIdxMother_prompt].pdgId == sgn_top*6):
+        # La W deve provenire da un top (madre della W = -1 se la W non viene da un decadimento: no match)
+        idx_W_mother = genpart[gen.genPartIdxMother_prompt].genPartIdxMother_prompt
+        if (idx_W_mother > -1 and genpart[idx_W_mother].pdgId == sgn_top*6):
             #print('d quark cand')
             j, dr =  closest_(gen, jet)
             if dr < dR:

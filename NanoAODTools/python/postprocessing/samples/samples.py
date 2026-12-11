@@ -3987,3 +3987,5 @@ from PhysicsTools.NanoAODTools.postprocessing.samples.samples_TDM_signal import 
 sample_dict.update(samples_dict_tdm_signals)
 from PhysicsTools.NanoAODTools.postprocessing.samples.samples_TPrime import *
 sample_dict.update(samples_dict_tprime_signals)
+from PhysicsTools.NanoAODTools.postprocessing.samples.samples_minorBkg_2024 import samples_dict_minor_bkg_2024
+sample_dict.update(samples_dict_minor_bkg_2024)

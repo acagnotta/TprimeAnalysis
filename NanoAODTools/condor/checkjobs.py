@@ -199,7 +199,35 @@ def summarize_job_status(username, uid, samples, running_folder, remote_folder_n
     return df
 
 
-def check_status_submission(dataset,username, uid, remote_folder_name, redirector,jobs_total, resubmit=False): 
+def write_jobs_list(sample_dir, name, indices):
+    # file indices (one per line) of the jobs of a condor cluster: <sample_dir>/<name>_jobs.txt, read by "queue fileidx from ..." in <name>.sub
+    jobs_file = f"{sample_dir}/{name}_jobs.txt"
+    with open(jobs_file, "w") as f:
+        f.write("".join(f"{i}\n" for i in indices))
+    return jobs_file
+
+def submit_jobs_group(sample_dir, indices, name="condor_resubmit", memory=0):
+    """Submits the jobs file<i> (i in indices) of the sample in sample_dir (tmp/<sample>) as ONE condor cluster (one job per file),
+    with the settings of sample_dir/condor.sub written at submission by postproc_submitter.py: only the queue list changes
+    (and request_memory, if memory > 0). Writes <name>.sub and <name>_jobs.txt in sample_dir. Returns the condor_submit output."""
+    jobs_file = write_jobs_list(sample_dir, name, indices)
+    with open(sample_dir + "/condor.sub", "r") as f:
+        lines = f.read().splitlines()
+    new_lines = []
+    for line in lines:
+        key = line.split("=")[0].strip()
+        if line.startswith("queue"):
+            line = "queue fileidx from " + jobs_file
+        elif key == "request_memory" and memory > 0:
+            line = f"request_memory          = {memory}"
+        new_lines.append(line)
+    sub_file = f"{sample_dir}/{name}.sub"
+    with open(sub_file, "w") as f:
+        f.write("\n".join(new_lines) + "\n")
+    result = subprocess.run(["condor_submit", sub_file], capture_output=True, text=True)
+    return result.stdout + result.stderr
+
+def check_status_submission(dataset,username, uid, remote_folder_name, redirector,jobs_total, resubmit=False, memory=0):
     davixfolder = find_folder(redirector, username, remote_folder_name, dataset, "/tmp/x509up_u"+str(uid), "/cvmfs/cms.cern.ch/grid/etc/grid-security/certificates/")
     print("davix folder is: ", davixfolder)
     file_sizes = get_file_sizes(davixfolder, "/tmp/x509up_u"+str(uid), "/cvmfs/cms.cern.ch/grid/etc/grid-security/certificates/")
@@ -221,13 +249,15 @@ def check_status_submission(dataset,username, uid, remote_folder_name, redirecto
             # print(idx_file)
             successJobTag_list.append(dataset+"_file"+str(idx_file))
 
-    result = subprocess.run("condor_q -af:h ClusterId JobStatus JobTag", shell=True, capture_output=True, text=True)
+    # one cluster per sample (one proc per file) or, for submissions before the grouping, one cluster per file: the jobs are identified by JobTag
+    result = subprocess.run("condor_q -af:h ClusterId ProcId JobStatus JobTag", shell=True, capture_output=True, text=True)
     runningJobId_list, runningJobStatus_list, runningJobTag_list = [], [], []
     failedJobTag_list = []
 
     for line in result.stdout.splitlines()[1:]:
-        jobId, runStatus, JobTag = line.split()
-        if dataset+"_" in JobTag and JobTag not in successJobTag_list:
+        clusterId, procId, runStatus, JobTag = line.split()
+        jobId = f"{clusterId}.{procId}"
+        if JobTag.startswith(dataset+"_file") and JobTag not in successJobTag_list:
             # if JobTag in successJobTag_list:
             #     print("ATTENTION double counting: ", JobTag)
             runningJobId_list.append(jobId)
@@ -255,36 +285,56 @@ def check_status_submission(dataset,username, uid, remote_folder_name, redirecto
     if held_jobs >0:
         for job_tag, job_status in zip(runningJobTag_list, runningJobStatus_list):
             if job_status == '5':
-                held_jobs_str += f"{job_tag}"
+                held_jobs_str += f"{job_tag} "
     print("Held Jobs: ", held_jobs_str)
             
     if held_jobs+ job_failed + job_success + running_jobs + idle_jobs != jobs_total:
         print("!!!!!!!! ERROR: FILES MISSING!!!!!")
         sys.exit(1)
     
-    if resubmit : 
-        
-        resubmit_string = ""
-        for num_job,jobTag in enumerate(failedJobTag_list):
-            file_label = jobTag.split('_')[-1]
-           
+    if resubmit :
+        sample_dir = os.environ.get('PWD') + f"/tmp/{dataset}"
+
+        # held jobs of the sample (e.g. over the memory limit more than 2 times): removed from the queue and resubmitted with the failed ones
+        heldJob_list = [(job_id, job_tag) for job_id, job_status, job_tag in zip(runningJobId_list, runningJobStatus_list, runningJobTag_list) if job_status == '5']
+        if len(heldJob_list) > 0:
+            subprocess.run("condor_rm " + " ".join(job_id for job_id, job_tag in heldJob_list), shell=True, capture_output=True, text=True)
+            print(f"{len(heldJob_list)} held jobs removed from the queue, resubmitted with the failed ones")
+
+        indices = []
+        for jobTag in failedJobTag_list + [job_tag for job_id, job_tag in heldJob_list]:
+            file_label = jobTag.split('_')[-1]      # file<i>
+            indices.append(int(file_label.replace("file", "")))
+
             print("...REMOVING condor log, err and out ", file_label, end="\r")
-            resubmit_string += f"condor_submit tmp/{dataset}/{file_label}/condor.sub; "
-            subprocess.run(f"rm {err_folder}/{dataset}_{file_label}.err",shell=True, capture_output=True, text=True)
-            subprocess.run(f"rm {log_folder}/{dataset}_{file_label}.log",shell=True, capture_output=True, text=True)
-            subprocess.run(f"rm {out_folder}/{dataset}_{file_label}.out",shell=True, capture_output=True, text=True)
-            
-            davix_file_label =file_label.replace("file","tree_hadd_") + ".root"
-            
+            subprocess.run(f"rm -f {err_folder}/{dataset}_{file_label}.err",shell=True, capture_output=True, text=True)
+            subprocess.run(f"rm -f {log_folder}/{dataset}_{file_label}.log",shell=True, capture_output=True, text=True)
+            subprocess.run(f"rm -f {out_folder}/{dataset}_{file_label}.out",shell=True, capture_output=True, text=True)
+
+            # output of the failed job on the tier (< 1000 bytes, not counted as success): removed before the resubmission
+            davix_file_label = file_label.replace("file","tree_hadd_") + ".root"
             if davix_file_label in file_sizes.keys():
-                print(f"REMOVED {davix_file_label} from tier")
                 result = subprocess.run(f"davix-rm {davixfolder}/{davix_file_label} -E /tmp/x509up_u{uid} --capath /cvmfs/cms.cern.ch/grid/etc/grid-security/certificates/", shell=True, capture_output=True, text=True)
-            
-            if num_job > 1000: 
+                print(f"REMOVED {davix_file_label} from tier")
+
+        if len(indices) == 0:
+            print("Nothing to resubmit\n")
+            return
+        indices.sort()
+
+        if os.path.exists(sample_dir + "/condor.sub"):
+            # ONE condor cluster with the jobs to resubmit (settings of the submission, request_memory changed with --memory)
+            out = submit_jobs_group(sample_dir, indices, name="condor_resubmit", memory=memory)
+            print(out.strip())
+            with open(sample_dir + "/jobsId.txt", "a") as f:
+                f.write("\nresubmission: files " + " ".join(str(i) for i in indices) + "\n" + out)
+        else:
+            # submission before the grouping: one condor.sub per file
+            if memory > 0:
+                print("WARNING: --memory is not used for the submissions with one condor.sub per file")
+            for start in range(0, len(indices), 1000):
+                resubmit_string = "".join(f"condor_submit tmp/{dataset}/file{i}/condor.sub; " for i in indices[start:start+1000])
                 subprocess.run(resubmit_string, shell=True, capture_output=True, text=True)
-                resubmit_string =""
-        
-        subprocess.run(resubmit_string, shell=True, capture_output=True, text=True)
-        print(f"Failed {job_failed} jobs have been resubmitted ")
+        print(f"{len(indices)} jobs have been resubmitted ({job_failed} failed, {len(heldJob_list)} held): files {' '.join(str(i) for i in indices)}\n")
 
         
