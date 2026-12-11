@@ -9,7 +9,7 @@
 #
 # usage (from plotting/, standalone environment):
 #   python3 yields.py --era 2024
-#   python3 yields.py --era 2024 --folder <hist_folder>/<weightset>/plots/ --lumi 109.82 --datasets TTZ_2024,WZ_2024 --regions SR,SRTop --components --csv yields.csv
+#   python3 yields.py --era 2024 --folder <hist_folder>/<weightset>/plots/ --lumi 109.82 --datasets TTZ_2024,WZ_2024 --regions SR,SR_TorXT --components --csv yields.csv
 import os
 import sys
 import csv
@@ -23,9 +23,11 @@ from PhysicsTools.NanoAODTools.postprocessing.samples.samples import sample_dict
 from PhysicsTools.NanoAODTools.postprocessing.samples.samples_minorBkg_2024 import samples_dict_minor_bkg_2024
 
 here            = os.path.dirname(os.path.abspath(__file__))
-default_regions = ["SR", "SRTop", "SRTopXT", "SRTopLoose", "AH", "SL", "AH1lWR", "AH0lZR"]
+# names of variables.py: <Sel>[_RE|MI|ME][_BL|BT][_L|T|XT|TorXT][_0F|1F][_MET200], b-tag Medium and MET>250 implicit
+# (SR_BL, CR_AH_BL, ... with b-tag Loose); top: TorXT = Tight incl. XT (EventTopCategory 1-6), T = Tight not XT (4-6), XT (1-3), VR_L = Loose not Tight (7-9)
+default_regions = ["SR", "SR_TorXT", "SR_T", "SR_XT", "VR_L", "CR_AH", "CR_SL", "CR_WJ", "CR_ZJ"]
 
-usage   = "python3 yields.py --era 2024 [--folder <plots folder>] [--lumi <fb-1>] [--datasets A,B] [--regions SR,SRTop | all] [--components] [--csv out.csv]"
+usage   = "python3 yields.py --era 2024 [--folder <plots folder>] [--lumi <fb-1>] [--datasets A,B] [--regions SR,SR_TorXT | all] [--components] [--csv out.csv]"
 parser  = optparse.OptionParser(usage)
 parser.add_option("--era",        dest="era",        type=str,  default="2024",                    help="era: key of folder_dict, lumi_dict and datasets_to_plot in config.yaml")
 parser.add_option("--folder",     dest="folder",     type=str,  default="",                        help="folder with the <sample>.root files of postSelector (default: folder_dict[era] + plots/ of config.yaml, as produce_stacks.py)")
