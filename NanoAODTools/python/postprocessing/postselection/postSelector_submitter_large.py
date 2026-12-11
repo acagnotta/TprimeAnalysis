@@ -137,7 +137,10 @@ def sub_writer(run_folder, log_folder, dataset, suffix):
     f.write("transfer_input_files    = $(Proxy_path)\n")
     # f.write("transfer_output_remaps  = \""+outname+"_Skim.root=root://eosuser.cern.ch///eos/user/"+inituser + "/" + username+"/DarkMatter/topcandidate_file/"+dat_name+"_Skim.root\"\n")
     # f.write('requirements            = (TARGET.OpSysAndVer =?= "CentOS7")\n')
-    f.write("+JobFlavour             = \"nextweek\"\n") # options are espresso = 20 minutes, microcentury = 1 hour, longlunch = 2 hours, workday = 8 hours, tomorrow = 1 day, testmatch = 3 days, nextweek = 1 week
+    # without --syst a job takes well under 1 hour (~15-35 min with --partsize 10) and a shorter flavour is accepted by many more slots
+    # (a 1-week job stays idle much longer); with --syst the jobs are much longer and keep the week
+    flavour = "nextweek" if syst else "workday"
+    f.write("+JobFlavour             = \"" + flavour + "\"\n") # options are espresso = 20 minutes, microcentury = 1 hour, longlunch = 2 hours, workday = 8 hours, tomorrow = 1 day, testmatch = 3 days, nextweek = 1 week
     if opt.request_memory is not None:
         f.write("request_memory          = "+str(opt.request_memory)+"\n")
     f.write('+JobTag                 = "'+dataset+suffix+'"\n')
