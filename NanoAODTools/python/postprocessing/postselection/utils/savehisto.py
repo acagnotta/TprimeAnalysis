@@ -1,9 +1,12 @@
 import ROOT
 from PhysicsTools.NanoAODTools.postprocessing.postselection.utils.merge_UnOvFlow import merge_UnOvFlow
+from PhysicsTools.NanoAODTools.postprocessing.postselection.utils.pdfweights import PDF_TAGS, pdf_hessian_updown
 
 def savehisto(d, dict_h, regions_def, var, s_cut, outfile_dict, variations, do_variations, ntot_events):
     # dict_h[d.label][s.label][reg][var]: booked histograms (RResultMap of the variations if do_variations)
     # MC histograms are normalized to sigma*10**3/ntot_events[d.label][s.label]
+    if do_variations and "pdf_total" in variations and variations.index("nominal") > variations.index("pdf_total"):
+        raise ValueError("savehisto: 'nominal' must come before 'pdf_total' in variations (pdf_total uses the normalized nominal histogram)")
     histo = {reg: {v._name: ROOT.TH1D(v._name+"_"+reg+"_"+s_cut," ;"+v._title+"", v._nbins, v._xmin, v._xmax) for v in var} for reg in regions_def.keys()}
     isMC=True
     if "Data" in d.label: isMC = False
@@ -37,20 +40,15 @@ def savehisto(d, dict_h, regions_def, var, s_cut, outfile_dict, variations, do_v
                                     outfile.cd()
                                     h1.Write()
                                 elif vari=="pdf_total":
+                                    # Hessian PDF+alpha_s (PDF4LHC21), bin by bin from the 102 members "pdf_total:member<k>"
+                                    # (utils/pdfweights.py). hnom is already merged and normalized: "nominal" is processed first.
                                     hnom = dict_h[d.label][s.label][reg][v._name]["nominal"]
-                                    hup = dict_h[d.label][s.label][reg][v._name][vari+":up"]
-                                    hdown = dict_h[d.label][s.label][reg][v._name][vari+":down"]
-                                    hup.SetName(hup.GetName())
-                                    hdown.SetName(hdown.GetName())
-                                    if not v._noUnOvFlowbin:
-                                        merge_UnOvFlow(hup)
-                                        merge_UnOvFlow(hdown)
-                                    if isMC:
-                                        hup.Scale(s.sigma*10**3/ntot_events[d.label][s.label])
-                                        hdown.Scale(s.sigma*10**3/ntot_events[d.label][s.label])
-                                        if hup.Integral()>0 and hdown.Integral()>0:
-                                            hup.Scale((hnom.Integral()+(hup.Integral()-hdown.Integral()))/hup.Integral())
-                                            hdown.Scale((hnom.Integral()-(hup.Integral()-hdown.Integral()))/hdown.Integral())
+                                    hmembers = {k: dict_h[d.label][s.label][reg][v._name]["pdf_total:"+tag] for k, tag in enumerate(PDF_TAGS, start=1)}
+                                    for hm in hmembers.values():
+                                        if not v._noUnOvFlowbin:
+                                            merge_UnOvFlow(hm)
+                                        hm.Scale(s.sigma*10**3/ntot_events[d.label][s.label])
+                                    hup, hdown = pdf_hessian_updown(hnom, hmembers, v._name+"_"+reg+"_pdf_total_up", v._name+"_"+reg+"_pdf_total_down")
                                     outfile.cd()
                                     hup.Write()
                                     hdown.Write()

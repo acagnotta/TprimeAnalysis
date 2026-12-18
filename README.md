@@ -142,6 +142,9 @@ Every weight set has its own folder, named after the removed weights in a fixed 
 
 The same options are then used with the other modes (`-m`): `c` checks the jobs, `r` resubmits the failed ones, `h` merges the parts of every weight set into `<weightset>/plots/` (or `--mergepath`), `d` removes the parts after checking them against the merged file.
 
+#### PDF + alpha_s uncertainty (`pdf_total`)
+With `--syst` the `pdf_total_up/down` histograms follow the Hessian prescription of PDF4LHC21 ([arXiv:2203.05506](https://arxiv.org/abs/2203.05506), Sec. 6.3). `LHEPdfWeight` of the Run 3 samples is NNPDF31_nnlo_as_0118_mc_hessian_pdfas (LHA IDs 325300-325402, `ErrorType: symmhessian+as`): member 0 central value, 1-100 Hessian eigenvectors, 101-102 alpha_s(MZ) = 0.116, 0.120. Each of the 102 members is a variation of the nominal PDF weight (`vary_pdf`, `PdfWeight_members` in `postselection.h`), and `savehisto` combines them bin by bin (`postselection/utils/pdfweights.py`): delta_pdf = sqrt(sum_k=1..100 (h_k - h_0)^2), delta_as = (h_102 - h_101)/2 x 0.0010/0.002 (PDF4LHC21 alpha_s = 0.1180 +- 0.0010), up/down = h_0 +- sqrt(delta_pdf^2 + delta_as^2). The histograms keep the nominal normalization (sigma, sum of the nominal weights), so the uncertainty includes the change of the cross section. Samples with a different number of members get no PDF variation (warning in the job output). The same code is used by `postselection_prefitTopSF`.
+
 `postSelector.py --snapshot` (not with `--syst`) saves the preselected events, with the b-tag columns and the weights listed in `branches`, in `<hist_folder>/snapshots/snap_<sample>.root` instead of producing the histograms.
 
 #### config file

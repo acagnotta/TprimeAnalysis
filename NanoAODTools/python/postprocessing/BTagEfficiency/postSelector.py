@@ -137,10 +137,7 @@ def preselection(df, year):
 
 ############### event weights: defineWeights as in postselection/postSelector.py, plus the top pT reweighting ###############
 def defineWeights(df, sample_process, label, ntot):
-    df = df.Define("pdf_total_weights", "PdfWeight_variations(LHEPdfWeight, "+ str(ntot) +")")\
-        .Define("pdf_totalSF", "pdf_total_weights[0]")\
-        .Define("pdf_totalUp", "pdf_total_weights[1]")\
-        .Define("pdf_totalDown", "pdf_total_weights[2]")\
+    df = df.Define("pdf_totalSF", "PdfWeight_nominal(LHEPdfWeight)")\
         .Define("QCDScale_weights", "QCDScale_variations(LHEScaleWeight)")\
         .Define("QCDScaleSF", "QCDScale_weights[0]")\
         .Define("QCDScaleUp", "QCDScale_weights[1]")\

@@ -18,6 +18,8 @@
 #include <complex>
 #include <cmath>
 #include <algorithm>
+#include <atomic>
+#include <iostream>
 #include "TLorentzVector.h"
 
 using namespace ROOT::VecOps;
@@ -149,38 +151,32 @@ RVec<float> PSWeight_variations(rvec_f PSWeight){
     return result;
 }
 
-RVec<float> PdfWeight_variations(rvec_f PdfWeight, int ntot){
-    
-    RVec<float> result(3);
-    
-    float pdf_totalUp = 1.;
-    float pdf_totalDown = 1.;
-    float pdf_totalSF = 1.;
-    
-    if (PdfWeight.size() > 0){
-        float pdfweight_sum = 0.;
-        float mean_pdf = 0.;
-        float rms = 0.;
-        pdf_totalSF = PdfWeight[0];
+// ########################################################
+// ######## PDF + alpha_s weights (Hessian, PDF4LHC21) ####
+// ########################################################
+// LHEPdfWeight (w_var / w_nominal) of the Run 3 samples: LHA IDs 325300-325402 = NNPDF31_nnlo_as_0118_mc_hessian_pdfas,
+// ErrorType symmhessian+as, 103 members: [0] central value, [1-100] Hessian eigenvectors, [101] alpha_s(MZ) = 0.116,
+// [102] alpha_s(MZ) = 0.120. These functions give only the per-event weights: every member is a variation of pdf_totalSF
+// (vary_pdf in utils/pdfweights.py) and the uncertainty is computed on the histograms, bin by bin, with the Hessian
+// prescription of PDF4LHC21 (pdf_hessian_updown in utils/pdfweights.py).
+// The previous PdfWeight_variations (per-event RMS of all the members, the formula of Monte Carlo replica sets) is removed:
+// for a Hessian set it is not the PDF uncertainty.
+const size_t PDF_NMEMBERS = 103;
 
-        for (int j = 0; j < PdfWeight.size(); j++) pdfweight_sum += PdfWeight[j];
-        float pdf_xsweight = pdfweight_sum/ntot;
+// nominal PDF weight: the central member, 1 for samples without LHEPdfWeight
+float PdfWeight_nominal(rvec_f PdfWeight){
+    return PdfWeight.size() > 0 ? PdfWeight[0] : 1.f;
+}
 
-        for(int j = 0; j < PdfWeight.size(); j++) mean_pdf = mean_pdf + PdfWeight[j];
-        mean_pdf = mean_pdf / PdfWeight.size();
-        
-        for (int j = 0; j < PdfWeight.size(); j++) rms = rms + pow(PdfWeight[j]-mean_pdf, 2);
-        rms = sqrt(rms / PdfWeight.size());
-
-        pdf_totalUp = (1+rms)*mean_pdf;
-        pdf_totalDown = (1-rms)*mean_pdf;
-    }
-    
-    result[0] = pdf_totalSF;
-    result[1] = pdf_totalUp;
-    result[2] = pdf_totalDown;
-
-    return result;
+// the 102 varied members (1-100 eigenvectors, 101-102 alpha_s); with another number of members (another PDF set, or no
+// LHEPdfWeight) every member is the nominal weight, i.e. no PDF variation, with a warning printed once
+RVec<float> PdfWeight_members(rvec_f PdfWeight){
+    if (PdfWeight.size() == PDF_NMEMBERS) return RVec<float>(PdfWeight.begin() + 1, PdfWeight.end());
+    static std::atomic<bool> warned(false);
+    if (!warned.exchange(true))
+        std::cerr << "WARNING PdfWeight_members: LHEPdfWeight with " << PdfWeight.size() << " members instead of " << PDF_NMEMBERS
+                  << " (symmhessian+as set): no PDF variation for these events" << std::endl;
+    return RVec<float>(PDF_NMEMBERS - 1, PdfWeight_nominal(PdfWeight));
 }
 
 // ########################################################
