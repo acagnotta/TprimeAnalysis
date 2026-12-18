@@ -38,8 +38,7 @@ if hist_folder=="":
     sys.exit(1)
 folder                  = hist_folder
 repohisto               = folder+"plots/"
-if not os.path.exists(repohisto):
-    os.makedirs(repohisto)
+os.makedirs(repohisto, exist_ok=True)    # Dec 10 2026: exist_ok, parallel condor jobs raced on the creation (FileExistsError)
 
 ############# b-tagging efficiency maps: binning as in BTV examples (lib/btag_sf.py) #############
 # https://gitlab.cern.ch/cms-analysis-corrections/BTV/examples

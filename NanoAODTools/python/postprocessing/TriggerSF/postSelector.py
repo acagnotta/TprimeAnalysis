@@ -25,6 +25,9 @@ parser.add_option('-d', '--datasets',           dest='datasets',            type
 parser.add_option(      '--dict_samples_file',  dest='dict_samples_file',   type=str,               default="../samples/dict_samples_2023.json",    help='Path to the JSON file containing the sample definitions')
 parser.add_option(      '--hist_folder',        dest='hist_folder',         type=str,               default="",                                     help='Folder where to save the histograms')
 parser.add_option(      '--nfiles_max',         dest='nfiles_max',          type=int,               default=1,                                      help='Max number of files to process per sample')
+parser.add_option(      '--partsize',           dest='partsize',            type=int,               default=-1,                                     help='split mode: number of files of this part (with --firstfile, --npart); the MC is normalized to ALL the files of the sample (the parts are summed by postSelector_submitter.py -m h); output in <hist_folder>/parts/<sample>_part<npart>.root and _2D.root')
+parser.add_option(      '--firstfile',          dest='firstfile',           type=int,               default=0,                                      help='split mode: index of the first file of this part')
+parser.add_option(      '--npart',              dest='npart',               type=int,               default=0,                                      help='split mode: number of this part (output name)')
 parser.add_option(      '--tmpfold',            dest='tmpfold',             action='store_true',    default=False,                                  help='test tmp folder for out file')
 
 
@@ -45,6 +48,14 @@ if hist_folder=="":
     sys.exit(1)
 folder                  = hist_folder
 repohisto               = folder+"plots/"
+partsize                = opt.partsize
+if partsize > -1:
+    # split mode: the histograms are written in a local folder of this part, then copied to <hist_folder>/parts/ with the part number
+    tmpfold             = False
+    parts_folder        = folder+"parts/"
+    repohisto           = f"/tmp/{os.environ.get('USER')}/trig_{opt.datasets.replace(',', '_')}_part{opt.npart}_{os.getpid()}/"
+    os.makedirs(parts_folder, exist_ok=True)
+    os.makedirs(repohisto, exist_ok=True)
 
 
 os.makedirs(folder, exist_ok=True)
@@ -138,8 +149,12 @@ for d in datasets:
     tchains[d.label]        = {}
     for s in samples_list:
         nfiles              = nfiles_max
-        chain[d.label][s.label] = samples[d.label][s.label]['strings'][:nfiles]
-        if not "Data" in s.label:
+        nstart, nend        = (opt.firstfile, opt.firstfile + partsize) if partsize > -1 else (0, nfiles)
+        chain[d.label][s.label] = samples[d.label][s.label]['strings'][nstart:nend]
+        if not "Data" in s.label and partsize > -1:
+            # split mode: every part normalized to the total weight of ALL the files of the sample (the parts are summed)
+            ntot_events[d.label][s.label] = np.sum(samples[d.label][s.label]['ntot'])
+        elif not "Data" in s.label:
             ntot_events[d.label][s.label] = np.sum(samples[d.label][s.label]['ntot'][:nfiles])
         else:
             ntot_events[d.label][s.label] = None
@@ -158,8 +173,13 @@ for d in datasets:
                 TFile = ROOT.TFile.Open(f)
                 tchains[d.label][s.label].Add(f)
             except:
-                ntot_events[d.label][s.label] -= samples[d.label][s.label]['ntot'][i]
                 print("Could not add file: ", f)
+                if partsize > -1:
+                    # split mode: the normalization assumes all the files, so a missing file stops the part (resubmitted with -m r)
+                    print("ERROR: split mode, file not readable: interrupting the part")
+                    sys.exit(1)
+                if ntot_events[d.label][s.label] is not None:       # None for Data
+                    ntot_events[d.label][s.label] -= samples[d.label][s.label]['ntot'][nstart+i]
                 continue
         print("Number of events in the TChain: ", tchains[d.label][s.label].GetEntries())
         print("Number of total events in the TChain (MC only, if Data the number is None): ", ntot_events[d.label][s.label])
@@ -393,5 +413,20 @@ if do_snapshot:
         client.run(transfer_to_tier)
         print("Snapshots saved and trasfered to tier")
     print("Sanpshot done!")
+if partsize > -1 and do_histos:
+    # split mode: <sample>.root and <sample>_2D.root of the local folder -> <hist_folder>/parts/<sample>_part<N>[_2D].root
+    for d in datasets:
+        for s in (d.components if hasattr(d, "components") else [d]):
+            for suffix in ["", "_2D"]:
+                src = repohisto+s.label+suffix+".root"
+                if not os.path.exists(src):
+                    continue
+                dst = parts_folder+s.label+f"_part{opt.npart}"+suffix+".root"
+                shutil.copy(src, dst)
+                if os.path.getsize(dst) != os.path.getsize(src):
+                    print(f"ERROR: copy of {src} to {dst} incomplete")
+                    sys.exit(1)
+                print(f"part saved: {dst}")
+    shutil.rmtree(repohisto, ignore_errors=True)
 t1 = datetime.now()
 print("Job finished in: ", t1-t0)
