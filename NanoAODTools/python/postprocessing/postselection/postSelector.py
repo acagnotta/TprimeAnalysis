@@ -526,9 +526,13 @@ def add_TrotaScaleFactors(df, sampleflag, sample_process, TopSF_CorrLibFilePath,
 def add_BTagFixedWPScaleFactor(df, era, sample_process):
     # b-tag event weight with fixed WPs L/M/T (BTV multi-WP method), MC efficiency maps from BTagEfficiency/
     # only b jets are reweighted (c and light jets keep factor 1, see GetBTagEventWeight_FixedWP)
-    # each background uses its own map; the inclusive maps in the json are not used
+    # TT, TW and ZJetsToNuNu use their own map; QCD and WJets use the TT+TW+ZJetsToNuNu map (Dec 10 2026: their own b maps
+    # have low statistics, eff_L ~ eff_M or eff = 1 in some bins -> negative/infinite per-jet factors, event weight reset to 1);
+    # the fully inclusive map is not used
     eff_names           = [c["name"] for c in json.load(open(BTagEff_CorrLibFilePath_dict[era]))["corrections"]]
-    if f"UParTAK4_efficiency_{sample_process}" in eff_names:
+    if sample_process in ["QCD", "WJets"]:
+        eff_name        = "UParTAK4_efficiency_TT_TW_ZJetsToNuNu"
+    elif f"UParTAK4_efficiency_{sample_process}" in eff_names:
         eff_name        = f"UParTAK4_efficiency_{sample_process}"
     else:
         eff_name        = "UParTAK4_efficiency_TT"                          # no map for this process (e.g. TprimeToTZ): closest topology, top + real b jets

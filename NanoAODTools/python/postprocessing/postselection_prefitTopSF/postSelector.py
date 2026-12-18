@@ -33,6 +33,7 @@ parser.add_option(      '--syst',              dest='syst',                actio
 parser.add_option(      '--nfiles_max',         dest='nfiles_max',          type=int,               default=1,                                      help='Max number of files to process per sample')
 parser.add_option(      '--noTopPtWeight',      dest='noTopPtWeight',       action='store_true',    default=False,                                  help='remove top pt weight')
 parser.add_option(      '--noSFbtag',           dest='noSFbtag',            action='store_true',    default=False,                                  help='remove b tag SF')
+parser.add_option(      '--noRBTag',            dest='noRBTag',             action='store_true',    default=False,                                  help='remove the normalization r of the 2022/2023 shape b-tag SF (rBTag); always removed together with SFbtag')
 parser.add_option(      '--noPuWeight',         dest='noPuWeight',          action='store_true',    default=False,                                  help='remove PU weight')
 parser.add_option(      '--tmpfold',            dest='tmpfold',             action='store_true',    default=False,                                  help='test tmp folder for out file')
 parser.add_option(      '--partsize',       dest='partsize',        type=int,    default=-1,                                  help='number of files to run for a given portion To use if you are doing the a-priori splitting option, together with firstfile  ')
@@ -47,6 +48,7 @@ nfiles_max              = opt.nfiles_max
 do_variations           = opt.syst
 noTopPtWeight           = opt.noTopPtWeight
 noSFbtag                = opt.noSFbtag
+noRBTag                 = opt.noRBTag or opt.noSFbtag      # r normalizes SFbtag: without SFbtag no r
 noPuWeight              = opt.noPuWeight
 dict_samples_file       = opt.dict_samples_file
 hist_folder             = opt.hist_folder
@@ -112,6 +114,16 @@ branches = {
 with open(WorkDir+"/../postselection/TopTagging_WorkingPoints.json", "r") as json_file:
     TopTagging_WorkingPoints = json.load(json_file)
 
+
+#### b-tag SF files, as in step 2 (postselection/postSelector.py) ####
+rBTag_CorrLibFilePath           = WorkDir+"/../postselection/BTagSF-normalization/rBTag.json"   # normalization r of the 2022/2023 shape b-tag SF (make_rBTag_corrlib.py), used in GetRBTag
+rBTag_eras                      = [c["key"] for c in json.load(open(rBTag_CorrLibFilePath))["corrections"][0]["data"]["content"]] if os.path.exists(rBTag_CorrLibFilePath) else []
+BTV_CorrLibFilePath_dict        = {
+                                "2024":             "/cvmfs/cms-griddata.cern.ch/cat/metadata/BTV/Run3-24CDEReprocessingFGHIPrompt-Summer24-NanoAODv15/2026-10-20/btagging.json.gz",
+                            }
+BTagEff_CorrLibFilePath_dict    = {
+                                "2024":             WorkDir+"/../BTagEfficiency/BTagEfficiency_2024.json",
+                            }
 
 #### LOAD utils/postselection.h ####
 text_file = open(WorkDir+"/../postselection/postselection.h", "r")
@@ -517,17 +529,17 @@ def defineWeights(df, sampleflag, sample_process):
                 .Define("pdf_totalSF", "pdf_total_weights[0]")\
                 .Define("pdf_totalUp", "pdf_total_weights[1]")\
                 .Define("pdf_totalDown", "pdf_total_weights[2]")\
-                .Define("QCDScale_weights", "QCDScale_variations(LHEScaleWeight)")\
-                .Define("QCDScaleSF", "QCDScale_weights[0]")\
-                .Define("QCDScaleUp", "QCDScale_weights[1]")\
-                .Define("QCDScaleDown", "QCDScale_weights[2]")\
+                .Define("QCDScaleSF", "LHEScaleWeight[4]")\
                 .Define("ISRSF", "1.f")\
                 .Define("FSRSF", "1.f")\
-                .Define("PSWeight_weights", "PSWeight_variations(PSWeight)")\
-                .Define("ISRUp", "PSWeight_weights[1]")\
-                .Define("ISRDown", "PSWeight_weights[0]")\
-                .Define("FSRUp", "PSWeight_weights[3]")\
-                .Define("FSRDown", "PSWeight_weights[2]")
+                .Define("ISRUp", "PSWeight.size() == 4 ? PSWeight[2] : 1.f")\
+                .Define("ISRDown", "PSWeight.size() == 4 ? PSWeight[0] : 1.f")\
+                .Define("FSRUp", "PSWeight.size() == 4 ? PSWeight[3] : 1.f")\
+                .Define("FSRDown", "PSWeight.size() == 4 ? PSWeight[1] : 1.f")
+        # as in step 2: PSWeight (w_var / w_nominal): [0] isr murfac=2.0, [1] fsr murfac=2.0, [2] isr murfac=0.5, [3] fsr murfac=0.5.
+        # Up = murfac 0.5 (larger alpha_s, more radiation), Down = murfac 2.0, the same weight for every event (coherent
+        # variation). The old PSWeight_variations took the per-event max/min of the two weights, which inflates the
+        # variations (FSR on TT: +-41% instead of +2/-4%).
 
         if "ZJets" in sample_process:
             df = df.Define("NLOEW", "nloewcorrectionZ(1., GenPart_pdgId, GenPart_pt, GenPart_statusFlags)")
@@ -540,15 +552,33 @@ def defineWeights(df, sampleflag, sample_process):
         df = df
     return df
 
+def add_BTagFixedWPScaleFactor(df, era, sample_process):
+    # as in step 2: b-tag event weight with fixed WPs L/M/T (BTV multi-WP method), MC efficiency maps from BTagEfficiency/
+    # only b jets are reweighted (c and light jets keep factor 1, see GetBTagEventWeight_FixedWP)
+    # TT, TW and ZJetsToNuNu use their own map; QCD and WJets use the TT+TW+ZJetsToNuNu map
+    eff_names           = [c["name"] for c in json.load(open(BTagEff_CorrLibFilePath_dict[era]))["corrections"]]
+    if sample_process in ["QCD", "WJets"]:
+        eff_name        = "UParTAK4_efficiency_TT_TW_ZJetsToNuNu"
+    elif f"UParTAK4_efficiency_{sample_process}" in eff_names:
+        eff_name        = f"UParTAK4_efficiency_{sample_process}"
+    else:
+        eff_name        = "UParTAK4_efficiency_TT"                          # no map for this process: closest topology, top + real b jets
+    print("b-tag efficiency map: ", eff_name)
+    return df.Define("SFbtag_nominal", f'GetBTagEventWeight_FixedWP("{BTV_CorrLibFilePath_dict[era]}", "{BTagEff_CorrLibFilePath_dict[era]}", "{eff_name}", GoodJet_idx, Jet_pt_nominal, Jet_eta, RVec<int>(Jet_hadronFlavour), Jet_btagUParTAK4B, btagUParTAK4B_looseWP_2024, btagUParTAK4B_mediumWP_2024, btagUParTAK4B_tightWP_2024)')
+
 def energetic_variations(df):
     #  Da aggiungere variazione dei fatjet
     df_sys = df.Vary(["Jet_pt_nominal", "Jet_mass_nominal", "FatJet_pt_nominal", "FatJet_mass_nominal", "PuppiMET_T1_pt_nominal_vec", "PuppiMET_T1_phi_nominal_vec", "TopMixed_pt_nominal", "TopResolved_pt_nominal", "TopMixed_mass_nominal", "TopResolved_mass_nominal",  "TopMixed_TopScore_nominal", "TopResolved_TopScore_nominal"], "RVec<RVec<RVec<float>>>{{Jet_pt_jerdown, Jet_pt_jerup}, {Jet_mass_jerdown, Jet_mass_jerup}, {FatJet_pt_jerdown, FatJet_pt_jerup}, {FatJet_mass_jerdown, FatJet_mass_jerup}, {PuppiMET_T1_pt_jerdown_vec, PuppiMET_T1_pt_jerup_vec}, {PuppiMET_T1_phi_jerdown_vec, PuppiMET_T1_phi_jerup_vec}, {TopMixed_pt_jerdown, TopMixed_pt_jerup}, {TopResolved_pt_jerdown, TopResolved_pt_jerup}, {TopMixed_mass_jerdown, TopMixed_mass_jerup}, {TopResolved_mass_jerdown, TopResolved_mass_jerup}, {TopMixed_TopScore_jerdown, TopMixed_TopScore_jerup}, {TopResolved_TopScore_jerdown, TopResolved_TopScore_jerup}}", variationTags=["down", "up"], variationName="jer")\
                .Vary(["Jet_pt_nominal", "Jet_mass_nominal", "FatJet_pt_nominal", "FatJet_mass_nominal", "PuppiMET_T1_pt_nominal_vec", "PuppiMET_T1_phi_nominal_vec", "TopMixed_pt_nominal", "TopResolved_pt_nominal", "TopMixed_mass_nominal", "TopResolved_mass_nominal",  "TopMixed_TopScore_nominal", "TopResolved_TopScore_nominal"], "RVec<RVec<RVec<float>>>{{Jet_pt_jesTotaldown, Jet_pt_jesTotalup}, {Jet_mass_jesTotaldown, Jet_mass_jesTotalup}, {FatJet_pt_jesTotaldown, FatJet_pt_jesTotalup}, {FatJet_mass_jesTotaldown, FatJet_mass_jesTotalup}, {PuppiMET_T1_pt_jesTotaldown_vec, PuppiMET_T1_pt_jesTotalup_vec}, {PuppiMET_T1_phi_jesTotaldown_vec, PuppiMET_T1_phi_jesTotalup_vec}, {TopMixed_pt_jesTotaldown, TopMixed_pt_jesTotalup}, {TopResolved_pt_jesTotaldown, TopResolved_pt_jesTotalup}, {TopMixed_mass_jesTotaldown, TopMixed_mass_jesTotalup}, {TopResolved_mass_jesTotaldown, TopResolved_mass_jesTotalup}, {TopMixed_TopScore_jesTotaldown, TopMixed_TopScore_jesTotalup}, {TopResolved_TopScore_jesTotaldown, TopResolved_TopScore_jesTotalup}}", variationTags=["down", "up"], variationName="jesTotal")
     return df_sys
 def SF_variations(df):
+    # as in step 2. QCDScale: the 6 coherent (muR, muF) variations of LHEScaleWeight (NanoAOD order [i] = (muR, muF): [0] (0.5,0.5),
+    # [1] (0.5,1), [2] (0.5,2), [3] (1,0.5), [4] (1,1) nominal, [5] (1,2), [6] (2,0.5), [7] (2,1), [8] (2,2)), without the
+    # anti-correlated [2] and [6] (7-point envelope); savehisto writes QCDScale_up/down as their bin-by-bin envelope.
     df_sys = df.Vary("puWeight", "RVec<float>{puWeightDown, puWeightUp}", variationTags=["down", "up"], variationName="pu")\
                .Vary("pdf_totalSF", "RVec<float>{pdf_totalDown, pdf_totalUp}", variationTags=["down", "up"], variationName="pdf_total")\
-               .Vary("QCDScaleSF", "RVec<float>{QCDScaleDown, QCDScaleUp}", variationTags=["down", "up"], variationName="QCDScale")\
+               .Vary("QCDScaleSF", "RVec<float>{LHEScaleWeight[0], LHEScaleWeight[1], LHEScaleWeight[3], LHEScaleWeight[5], LHEScaleWeight[7], LHEScaleWeight[8]}",
+                     variationTags=["muR0p5muF0p5", "muR0p5muF1", "muR1muF0p5", "muR1muF2", "muR2muF1", "muR2muF2"], variationName="QCDScale")\
                .Vary("ISRSF", "RVec<float>{ISRDown, ISRUp}", variationTags=["down", "up"], variationName="ISR")\
                .Vary("FSRSF", "RVec<float>{FSRDown, FSRUp}", variationTags=["down", "up"], variationName="FSR")
     return df_sys
@@ -676,9 +706,6 @@ for d in datasets:
                                 .Redefine("TopMixed_idxJet1",        "StepOneIdx_to_CollectionIdx(TopMixed_idxJet1, StepOneGoodJet_idx)")\
                                 .Redefine("TopMixed_idxJet2",        "StepOneIdx_to_CollectionIdx(TopMixed_idxJet2, StepOneGoodJet_idx)")\
                                 .Redefine("TopMixed_idxFatJet",      "StepOneIdx_to_CollectionIdx(TopMixed_idxFatJet, StepOneGoodFatJet_idx)")
-        if sampleflag:
-            if s.year in [2024]:
-                df          = df.Define("SFbtag_nominal",   "1.0f")
         df                  = df.Define("PuppiMET_T1_pt_nominal_vec", "RVec<float>{ (float) PuppiMET_T1_pt_nominal}").Define("PuppiMET_T1_phi_nominal_vec", "RVec<float>{ (float) PuppiMET_T1_phi_nominal}")
         df                  = defineWeights(df, sampleflag, sample_process)
 
@@ -717,6 +744,18 @@ for d in datasets:
                 df_hlt = df_hlt.Define("w_topPt", "1.0")
 
         df_presel           = preselection(df_hlt, bTagAlg, s.year, EE)
+        if sampleflag and s.year in [2024]:
+            df_presel       = add_BTagFixedWPScaleFactor(df_presel, era, sample_process)       # 2022/2023: shape SF SFbtag_nominal of the step-1 files
+        if sampleflag and not noRBTag:
+            # normalization r of the shape b-tag SF (2022/2023), per process and nGoodJet, as in step 2; the fixed-WP SF of 2024 needs none
+            if s.year in [2022, 2023]:
+                if era not in rBTag_eras:
+                    print(f"ERROR: no b-tag SF normalization r for {era} in {rBTag_CorrLibFilePath}")
+                    sys.exit(1)
+                print(f"b-tag SF normalization: rBTag({era}, {sample_process}, nGoodJet)")
+                df_presel   = df_presel.Define("rBTag",     f'GetRBTag("{rBTag_CorrLibFilePath}", "{era}", "{sample_process}", nGoodJet, "nominal")')
+            else:
+                df_presel   = df_presel.Define("rBTag",     "1.0f")
         df_topsel           = select_top(df_presel, sampleflag, s.year)
         df_topsel           = df_topsel.Define("MT_T", "TransverseMass_part1part2(Top_pt, Top_phi, PuppiMET_T1_pt_nominal, PuppiMET_T1_phi_nominal)")
         df_topsel           = tag_toplep(df_topsel)
@@ -727,6 +766,8 @@ for d in datasets:
             weights_list    = ["NLOEW", "muonSF", "(LHEWeight_originalXWGTUP/abs(LHEWeight_originalXWGTUP))", "pdf_totalSF", "QCDScaleSF", "ISRSF", "FSRSF"]
             if not noSFbtag:
                 weights_list.append("SFbtag_nominal")
+            if not noRBTag:
+                weights_list.append("rBTag")
             if not noPuWeight:
                 weights_list.append("puWeight")
             if not noTopPtWeight:

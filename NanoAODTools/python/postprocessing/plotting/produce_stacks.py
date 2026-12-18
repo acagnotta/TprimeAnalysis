@@ -35,6 +35,8 @@ parser                  = optparse.OptionParser(usage)
 parser.add_option("--era",          dest="era",         type="string",                                                  help="era tag: 2022, 2022EE, 2023, 2023postBPix, Full2022, Full2023, Full2022_Full2023")
 parser.add_option("--subera",       dest="subera",      type="string",  default="",                                     help="Sub-era tag: C, D, E, ...")
 parser.add_option('--varfile',      dest='varfile',     type=str,       default="../variables.py",                      help='Path to the variable file')
+parser.add_option('--scale-process', dest='scale_process', type=str,   default="",                                     help='Scale factors for background processes (nominal and systematic variations), e.g. "WJets=2.57,ZJetsToNuNu=1.38": key = process prefix as in labels_dict; the factor is written in the legend')
+parser.add_option('--stack-tag',    dest='stack_tag',   type=str,       default="",                                     help='Output subfolder stacks_<tag>/ instead of stacks/ (e.g. WZscaled), so the nominal stacks are not overwritten')
 (opt, args)             = parser.parse_args()
 ################## input parameters
 extraText                           = "Work in Progress"
@@ -44,6 +46,7 @@ blind                               = False             # Set to True if you wan
 scale_signals                       = config["plotting"]["scale_signals"]                # Scaling factor for the signals
 era                                 = opt.era
 subera                              = opt.subera
+scale_process                       = {k.strip(): float(v) for k, v in (kv.split("=") for kv in opt.scale_process.split(",") if kv.strip())}
 
 #### LOAD variables.py ####
 varfile         = opt.varfile
@@ -128,6 +131,13 @@ if scale_signals != 1:
     for key in labels_dict:
         if ("Tprime" in key) or ("tDM" in key):
             labels_dict[key] = labels_dict[key] + f" [x{scale_signals}]"
+for key, factor in scale_process.items():                   # --scale-process: e.g. rateParams from a fit applied to WJets/ZJets
+    if key not in labels_dict:
+        print(f"--scale-process: unknown process {key}, known: {list(labels_dict)}, exiting")
+        sys.exit(1)
+    labels_dict[key] = labels_dict[key] + f" [x{factor:g}]"
+if scale_process:
+    print(f"Backgrounds scaled by: {scale_process}")
 
 
 
@@ -158,7 +168,7 @@ run2            = False
 run3            = not run2
 folder          = folder_dict[era]
 folder_www      = folder_www_dict[era]
-repostack_www   = folder_www + ("stacks/" if subera=="" else f"stacks_era{subera}/") 
+repostack_www   = folder_www + ("stacks" if subera=="" else f"stacks_era{subera}") + (f"_{opt.stack_tag}" if opt.stack_tag else "") + "/" 
 
 if not os.path.exists(folder):
     os.makedirs(folder, exist_ok=True)
@@ -259,13 +269,7 @@ for v in vars:
         ###############################################
         ROOT.TH1.SetDefaultSumw2()
         histo_bkg_dict                  = {}
-        histo_bkg_dict["nominal"]       = {
-                                            "t#bar{t}":                 None,
-                                            "tW":                       None,
-                                            "QCD":                      None,
-                                            "Z (#nu#nu) + Jets":        None,
-                                            "W (#it{l}#nu) + Jets":     None
-                                            }
+        histo_bkg_dict["nominal"]       = {labels_dict[p]: None for p in ["TT", "TW", "QCD", "ZJetsToNuNu", "WJets"]}  # stack order
         histo_bkg_dict["err_syst"]      = None
         histo_data                      = None
         histo_signals_dict              = {}
@@ -322,6 +326,7 @@ for v in vars:
                 tmp.SetName(histo_name)
             if len(samples[s.label][s.label]["ntot"]):
                 tmp.Scale(lumi)
+                tmp.Scale(scale_process.get(s.process.split("_")[0], 1.0))
             else:
                 continue
             tmp_nom                         = copy.deepcopy(tmp)
@@ -349,6 +354,7 @@ for v in vars:
                     tmp.SetName(histo_name)
                 if len(samples[s.label][s.label]["ntot"]):
                     tmp.Scale(lumi)
+                    tmp.Scale(scale_process.get(s.process.split("_")[0], 1.0))
                 else:
                     continue
                 tmp_syst                    = copy.deepcopy(tmp)
