@@ -13,6 +13,7 @@ from PhysicsTools.NanoAODTools.postprocessing.samples.samples import *
 from PhysicsTools.NanoAODTools.postprocessing.postselection.utils.bookhisto import bookhisto
 from PhysicsTools.NanoAODTools.postprocessing.postselection.utils.bookhisto2D import bookhisto2D
 from PhysicsTools.NanoAODTools.postprocessing.postselection.utils.savehisto import savehisto
+from PhysicsTools.NanoAODTools.postprocessing.postselection.utils.pdfweights import vary_pdf
 from PhysicsTools.NanoAODTools.postprocessing.postselection.utils.savehisto2d import savehisto2d
 from PhysicsTools.NanoAODTools.postprocessing.postselection.utils.weightsets import REMOVABLE_WEIGHTS, parse_weightsets
 import importlib.util
@@ -541,10 +542,7 @@ def add_BTagFixedWPScaleFactor(df, era, sample_process):
 
 def defineWeights(df, sampleflag, sample_process):
     if sampleflag:
-        df = df.Define("pdf_total_weights", "PdfWeight_variations(LHEPdfWeight, "+ str(ntot_events[d.label][s.label]) +")")\
-            .Define("pdf_totalSF", "pdf_total_weights[0]")\
-            .Define("pdf_totalUp", "pdf_total_weights[1]")\
-            .Define("pdf_totalDown", "pdf_total_weights[2]")\
+        df = df.Define("pdf_totalSF", "PdfWeight_nominal(LHEPdfWeight)")\
             .Define("QCDScaleSF", "LHEScaleWeight[4]")\
             .Define("ISRSF", "1.f")\
             .Define("FSRSF", "1.f")\
@@ -614,8 +612,10 @@ def SF_variations(df):
     # QCDScale: the 6 coherent (muR, muF) variations of LHEScaleWeight (NanoAOD order [i] = (muR, muF): [0] (0.5,0.5),
     # [1] (0.5,1), [2] (0.5,2), [3] (1,0.5), [4] (1,1) nominal, [5] (1,2), [6] (2,0.5), [7] (2,1), [8] (2,2)), without the
     # anti-correlated [2] and [6] (7-point envelope); savehisto writes QCDScale_up/down as their bin-by-bin envelope.
-    df_sys =df.Vary("puWeight", "RVec<float>{puWeightDown, puWeightUp}", variationTags=["down", "up"], variationName="pu")\
-               .Vary("pdf_totalSF", "RVec<float>{pdf_totalDown, pdf_totalUp}", variationTags=["down", "up"], variationName="pdf_total")\
+    # pdf_total: the 102 members of LHEPdfWeight (vary_pdf), combined bin by bin by savehisto with the Hessian prescription
+    # of PDF4LHC21 (utils/pdfweights.py) into pdf_total_up/down.
+    df_sys =vary_pdf(df)\
+               .Vary("puWeight", "RVec<float>{puWeightDown, puWeightUp}", variationTags=["down", "up"], variationName="pu")\
                .Vary("QCDScaleSF", "RVec<float>{LHEScaleWeight[0], LHEScaleWeight[1], LHEScaleWeight[3], LHEScaleWeight[5], LHEScaleWeight[7], LHEScaleWeight[8]}",
                      variationTags=["muR0p5muF0p5", "muR0p5muF1", "muR1muF0p5", "muR1muF2", "muR2muF1", "muR2muF2"], variationName="QCDScale")\
                .Vary("ISRSF", "RVec<float>{ISRDown, ISRUp}", variationTags=["down", "up"], variationName="ISR")\
@@ -753,7 +753,7 @@ for d in datasets:
             df_hlt          = df_hlt
 
         if sampleflag:
-            if "TT" in s.label:                                                                                                                     # topPt reweighting for TT only, for the other samples w_topPt is defined as 1
+            if sample_process == "TT":                                                                                                              # topPt reweighting for TT only (not ttZ, ttW, ttH, tttt, ttDM...), for the other samples w_topPt is defined as 1
                 if "hadr" in s.label:
                     df_hlt = df_hlt.Define("w_topPt", "topPtReweighting(TopGenTopPart_pt[0], TopGenTopPart_pt[1])")
                 elif "semilep" in s.label:

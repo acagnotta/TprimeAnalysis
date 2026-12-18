@@ -35,8 +35,14 @@ source /cvmfs/sft.cern.ch/lcg/views/setupViews.sh LCG_107 x86_64-el9-gcc13-opt
 python3 -m venv /afs/cern.ch/user/{u}/{username}/myvenv_lcg107
 source /afs/cern.ch/user/{u}/{username}/myvenv_lcg107/bin/activate
 python3 -m pip install --upgrade pip
-python3 -m pip install git+https://gitlab.cern.ch/cms-analysis/general/CMSJMECalculators.git@a6075cbb8022120084e7ee03e63ff20a6e3c3fd1    # 0.4.1.dev33: CMSJMECalculators_module.py does not work with >= 0.4.2 (2 more MET arguments)
-python3 -m pip install tf-keras             # [only if needed]
+# CMSJMECalculators is compiled against the correctionlib of the pip build environment, which is not pinned: pin it to the
+# LCG_107 one (2.6.4), otherwise the build uses the latest correctionlib (int64 ABI) and the MET calculator crashes at runtime with
+# "libCMSJMECalculators.so: undefined symbol: ...CompoundCorrection::evaluate...". --no-cache-dir: do not reuse a wheel built before
+echo "correctionlib==2.6.4" > /tmp/constraints_lcg107_$USER.txt
+PIP_CONSTRAINT=/tmp/constraints_lcg107_$USER.txt python3 -m pip install --no-cache-dir git+https://gitlab.cern.ch/cms-analysis/general/CMSJMECalculators.git@a6075cbb8022120084e7ee03e63ff20a6e3c3fd1    # 0.4.1.dev33: CMSJMECalculators_module.py does not work with >= 0.4.2 (2 more MET arguments)
+# check: must print "variant<int", not "variant<long"
+nm -DC $VIRTUAL_ENV/lib/python3.11/site-packages/CMSJMECalculators/lib/libCMSJMECalculators.so | grep -o 'CompoundCorrection::evaluate(std::vector<std::variant<[a-z]*' | sort -u
+# tf-keras: NOT needed with LCG_107 (it already provides tensorflow 2.18 and tf_keras); pip would download a full tensorflow (~2 GB)
 python3 -m pip install "cmsstyle==0.5.0"    # [for plotting]
 
 
@@ -104,8 +110,13 @@ source standalone/env_standalone.sh
 ### Step 1: Skimming
 ```bash
 cd condor/
-python3 postproc_submitter.py -d *dataset_name* --syst (to include jes and jer calc) --s (submit jobs) --r (resubmit failed jobs) --status (running jobs report) --tier bari ("bari" and "pisa" are the only ones supported)
+python3 postproc_submitter.py -d *dataset_name* --syst (to include jes and jer calc) --s (submit jobs) --r (resubmit failed jobs) --status (running jobs report) --tier bari ("bari", "pisa" and "legnaro" are supported)
 ```
+- `--syst`: CMSJMECalculators with all the JES/JER variations and top candidates in 39 JES/JER scenarios (needed by `postSelector.py --syst`); slow (~1 s/event) and heavy (4-7 GB per job).
+- `--nominal`: CMSJMECalculators writing only the `*_nominal` branches and top candidates with the nominal scenario only (same nominal as `--syst`): enough for `postSelector.py` without `--syst` (e.g. yield/efficiency checks), ~20 times faster and ~1.5-2 GB per job. Without `--syst` or `--nominal` the `*_nominal` branches needed by `postSelector.py` are not produced.
+- One condor cluster per sample (`batch_name` = sample, one job per file, `JobTag` = `<sample>_file<i>`): `tmp/<sample>/condor.sub`, with the file indices in `tmp/<sample>/condor_jobs.txt`. `--memory` sets `request_memory` in MB (default 9000 = 3 cores with `--syst`, 3000 = 1 core otherwise: lxplus gives 3 GB per core and rounds a larger request up to a multiple of 3000 MB with as many cores, e.g. 4000 MB -> 2 cores and 6000 MB); jobs held for memory are released automatically at most 2 times.
+- `-r` resubmits the failed jobs (output missing or < 1000 bytes on the tier, not in the queue) and the held ones (removed from the queue) as ONE new cluster (`tmp/<sample>/condor_resubmit.sub`), with the settings of the submission; `-r --memory 10000` raises the memory. `--status`, `-r` need the same `--tier` as the submission.
+
 When jobs are successfull ended, you need to include the file to the dict_file.json with
 
 ```bash
@@ -130,6 +141,9 @@ Every weight set has its own folder, named after the removed weights in a fixed 
 - `<weightset>/plots/<sample>.root`: merged histograms (and samples not split), the folder to put in `plotting/folder_dict`.
 
 The same options are then used with the other modes (`-m`): `c` checks the jobs, `r` resubmits the failed ones, `h` merges the parts of every weight set into `<weightset>/plots/` (or `--mergepath`), `d` removes the parts after checking them against the merged file.
+
+#### PDF + alpha_s uncertainty (`pdf_total`)
+With `--syst` the `pdf_total_up/down` histograms follow the Hessian prescription of PDF4LHC21 ([arXiv:2203.05506](https://arxiv.org/abs/2203.05506), Sec. 6.3). `LHEPdfWeight` of the Run 3 samples is NNPDF31_nnlo_as_0118_mc_hessian_pdfas (LHA IDs 325300-325402, `ErrorType: symmhessian+as`): member 0 central value, 1-100 Hessian eigenvectors, 101-102 alpha_s(MZ) = 0.116, 0.120. Each of the 102 members is a variation of the nominal PDF weight (`vary_pdf`, `PdfWeight_members` in `postselection.h`), and `savehisto` combines them bin by bin (`postselection/utils/pdfweights.py`): delta_pdf = sqrt(sum_k=1..100 (h_k - h_0)^2), delta_as = (h_102 - h_101)/2 x 0.0010/0.002 (PDF4LHC21 alpha_s = 0.1180 +- 0.0010), up/down = h_0 +- sqrt(delta_pdf^2 + delta_as^2). The histograms keep the nominal normalization (sigma, sum of the nominal weights), so the uncertainty includes the change of the cross section. Samples with a different number of members get no PDF variation (warning in the job output). The same code is used by `postselection_prefitTopSF`.
 
 `postSelector.py --snapshot` (not with `--syst`) saves the preselected events, with the b-tag columns and the weights listed in `branches`, in `<hist_folder>/snapshots/snap_<sample>.root` instead of producing the histograms.
 
@@ -359,6 +373,16 @@ python3 jobChecker.py -d *plots_folder* --year *era*
 ```
 where *plots_folder* is the folder where all the output histograms are stored and *era* can be something like `2022`, `2022EE`, etc.
 
+#### Minor backgrounds
+The minor backgrounds of all the Run 3 eras (2022, 2022EE, 2023, 2023postBPix, 2024) are defined in `samples/samples_minorBkg_Run3.py` and added to `sample_dict` in `samples.py`, as the signals. Only the dominant samples are kept (from a 2024 study of ttZ, ttW, ttH, single top t/s-channel, WW, WZ, ZZ, tWZ, tZq and tttt): `TTZ_ZtoNuNu`, `TTZ_ZtoQQ`, `WW_LNu2Q`, `WZ_LNu2Q`, `WZ_L3Nu`, `WZ_2Nu2Q`, `ZZ_2Nu2Q`, grouped in one aggregate per process and era (`TTZ_<era>`, `WW_<era>`, `WZ_<era>`, `ZZ_<era>`). They go through Step 1 and Step 2 as the other samples (e.g. `python3 postproc_submitter.py -d TTZ_2024 --syst -s --tier legnaro`, then `python3 getoutputs.py -d TTZ_2024 -o dict_samples_2024.json --tier legnaro`, with the json of the era). The cross sections are the same for every era (dictionary `XS` of the file): from FLAF (`config/crossSections13p6TeV.yaml`), and from GenXSecAnalyzer for `WZ_L3Nu` and `WZ_2Nu2Q`, which are not in FLAF.
+
+#### Expected yields and efficiencies
+`plotting/yields.py` prints, for every region, the expected MC events, their MC statistical error, the effective number of MC events and the weighted selection efficiency of every dataset (and of its components with `--components`), from the histograms of Step 2. The MC histograms of Step 2 are normalized to 1 fb^-1 (sigma*10^3/sum of the generator weights): `yields.py` multiplies them by `--lumi`.
+```bash
+cd TprimeAnalysis/NanoAODTools/python/postprocessing/plotting/
+python3 yields.py --era 2024 --folder *outpath*/noTrotaSF/plots/ --lumi 109.82 --components --csv yields_2024.csv
+```
+Without `--folder`, `--lumi` and `--datasets` it uses `folder_dict`, `lumi_dict` and `datasets_to_plot` of `config.yaml` (for 2024 plus the minor backgrounds). Default regions: `SR,SR_TorXT,SR_T,SR_XT,VR_L,CR_AH,CR_SL,CR_WJ,CR_ZJ` (names of `variables.py`, b-tag Medium; the same regions with b-tag Loose are `SR_BL`, `SR_BL_TorXT`, ..., `CR_ZJ_BL`); `--regions` changes them, `--regions all` uses all the regions of `variables.py`.
 ### Stacks
 Data/MC stacks of the step-2 histograms, for all the variables and regions of `variables.py` (standalone environment of Step 0):
 ```bash
