@@ -359,6 +359,20 @@ python3 jobChecker.py -d *plots_folder* --year *era*
 ```
 where *plots_folder* is the folder where all the output histograms are stored and *era* can be something like `2022`, `2022EE`, etc.
 
+### Stacks
+Data/MC stacks of the step-2 histograms, for all the variables and regions of `variables.py` (standalone environment of Step 0):
+```bash
+cd TprimeAnalysis/NanoAODTools/python/postprocessing/plotting/
+python3 produce_stacks.py --era 2024                # stacks in <folder_www_dict/2024>/stacks/
+python3 produce_stacks.py --era 2024 --subera C     # Data of one sub-era, in stacks_eraC/
+python3 produce_stacks.py --era 2024 --scale-process "WJets=2.57,ZJetsToNuNu=1.38" --stack-tag WZscaled     # scaled backgrounds, in stacks_WZscaled/
+```
+- The input files are `<plotting/folder_dict/<era>>/plots/<sample>.root`: put in `folder_dict` the folder that contains `plots/`. The paths in `folder_dict` and `folder_www_dict` must end with `/`. The samples, systematics and signal scaling are also taken from the `plotting` block of the [config file](#config-file).
+- `--scale-process` multiplies the given backgrounds (`TT`, `TW`, `QCD`, `ZJetsToNuNu`, `WJets`) by a factor, in the nominal and in the systematic variations, and writes the factor in the legend. It is meant for checks, e.g. to apply the normalizations of a fit.
+- `--stack-tag` writes in `stacks_<tag>/`: use it together with `--scale-process`, otherwise the nominal stacks are overwritten.
+- `--varfile` uses another variables file (default `../variables.py`).
+- The Data are never shown in the signal regions (`SR*`).
+
 ### Trigger scale factors
 Histograms of the trigger efficiency (orthogonal EGamma triggers) for Data (`DataEGamma`) and MC (`QCD`, `TT`, `WJets_2jets`, `ZJetsToNuNu_2jets`), one submission per dataset and era, output in `outputfolder/triggerSF_results/<era>` of the config file (or `--outfolder`):
 ```bash
@@ -387,6 +401,13 @@ for CAT in Resolved Mixed Merged; do
 done
 ```
 Then the same commands with `-m c` (check), `-m r` (resubmit the failed jobs) and `-m h` (merge the parts into `<outputfolder>/plots/`; with `--partsize` every part is normalized to all the files of the sample, so the merge is needed). The parts are copied to /tmp and merged there with `hadd -j 4`. Finally `-m d` removes the parts after checking them against the merged file (same number of histograms, sums of 20 histograms); after it, `-m c`/`-m r` see the jobs as failed.
+
+These weights and their variations are treated as in step 2:
+- ISR/FSR: parton shower weights with the renormalization scale factor 0.5 (up) and 2 (down), the same variation for every event;
+- `QCDScale`: bin-by-bin envelope of 6 (μR, μF) variations (7-point, without the two anti-correlated ones);
+- b-tag SF: fixed-WP SF in 2024, shape SF times the normalization `rBTag` (`postselection/BTagSF-normalization/rBTag.json`) in 2022 and 2023. `--noSFbtag` removes both the SF and `rBTag`; `--noRBTag` removes only `rBTag` and is an option of `postSelector.py` only (the submitters do not pass it to the jobs).
+
+Prefit histograms produced before this alignment (commit `3ce5bbe`, December 16, 2026) have overestimated ISR/FSR and `QCDScale` uncertainties and a different b-tag weight: produce them again before fitting.
 
 **2. Histograms, datacards, fits and SFs**, for each top category and working point:
 ```bash
