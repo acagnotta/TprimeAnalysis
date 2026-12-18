@@ -20,7 +20,7 @@ import ROOT
 ROOT.gROOT.SetBatch()
 ROOT.TH1.AddDirectory(False)
 from PhysicsTools.NanoAODTools.postprocessing.samples.samples import sample_dict
-from PhysicsTools.NanoAODTools.postprocessing.samples.samples_minorBkg_2024 import samples_dict_minor_bkg_2024
+from PhysicsTools.NanoAODTools.postprocessing.samples.samples_minorBkg_Run3 import samples_dict_minor_bkg_run3
 
 here            = os.path.dirname(os.path.abspath(__file__))
 # names of variables.py: <Sel>[_RE|MI|ME][_BL|BT][_L|T|XT|TorXT][_0F|1F][_MET200], b-tag Medium and MET>250 implicit
@@ -80,8 +80,9 @@ if opt.datasets:
 else:
     datasets = [d for d in plotting.get("datasets_to_plot", {}).get(opt.era, []) if "Data" not in d]
     if opt.era == "2024":
-        components  = {c.label for v in samples_dict_minor_bkg_2024.values() if hasattr(v, "components") for c in v.components}
-        datasets   += [k for k in samples_dict_minor_bkg_2024 if k not in components and k not in datasets]
+        minor       = {k: v for k, v in samples_dict_minor_bkg_run3.items() if k.endswith("_" + opt.era)}
+        components  = {c.label for v in minor.values() if hasattr(v, "components") for c in v.components}
+        datasets   += [k for k in minor if k not in components and k not in datasets]
 unknown = [d for d in datasets if d not in sample_dict]
 if unknown:
     print(f"ERROR: datasets not in sample_dict: {unknown}")

@@ -29,7 +29,6 @@ import uproot
 import ROOT
 import cmsstyle as CMS
 from PhysicsTools.NanoAODTools.postprocessing.samples.samples import sample_dict
-from PhysicsTools.NanoAODTools.postprocessing.samples.samples_minorBkg_2024 import samples_dict_minor_bkg_2024
 
 here            = os.path.dirname(os.path.abspath(__file__))
 default_regions = ["SR", "SR_TorXT", "SR_T", "SR_XT", "VR_L", "CR_AH", "CR_SL", "CR_WJ", "CR_ZJ"]
